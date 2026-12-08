@@ -12,7 +12,7 @@ import {
   MEDIA_CONTENT_TYPES,
   MEDIA_MAX_BYTES,
 } from "@/features/media/model/types";
-import { toErrorView } from "@/shared/api/errors/errorView";
+import { notifyError } from "@/shared/api/errors/notifyError";
 
 /** Готовое изображение слота: id файла + превью (thumb) для отображения. */
 export interface MediaSlotImage {
@@ -87,7 +87,8 @@ export function MediaImageSlot({
         thumbUrl: confirmed.variants.thumb.url,
       });
     } catch (error) {
-      setError(toErrorView(error).message);
+      // Ошибку сервера показывает глобальный тост; локальные проверки файла остаются под слотом.
+      notifyError(error);
     } finally {
       setUploading(false);
       setProgress(0);

@@ -58,7 +58,10 @@ export interface ElementImages {
 }
 
 /** Известные типы элементов. Новый тип = добавить значение + вариант в Element/ElementPayloadInput. */
-export type ElementType = "flashcard";
+export type ElementType = "flashcard" | "TextInput";
+
+/** Правило сверки текстового ответа с эталонами (TextInputPayload.matchingRule). */
+export type TextInputMatchingRule = "ignoreCase" | "exact";
 
 /** Общие поля элемента, одинаковые для всех типов. */
 interface ElementBase {
@@ -82,11 +85,24 @@ export interface FlashcardElement extends ElementBase {
   payload: FlashcardPayload;
 }
 
+/** Payload элемента «ввод текстового ответа»: вопрос, эталоны (1–9, могут быть пустыми) и правило сверки. */
+export interface TextInputPayload {
+  question: string;
+  acceptedAnswers: string[];
+  matchingRule: TextInputMatchingRule;
+}
+
+/** Элемент «ввод текстового ответа»: ответ пользователь вспоминает сам, сверку делает сервер. */
+export interface TextInputElement extends ElementBase {
+  type: "TextInput";
+  payload: TextInputPayload;
+}
+
 /**
  * Элемент набора в ответе API — размеченное объединение по `type`.
  * Потребитель сужает по `element.type`; новый тип = новый вариант + ветки в dispatch-точках.
  */
-export type Element = FlashcardElement;
+export type Element = FlashcardElement | TextInputElement;
 
 /** Страница элементов (keyset-пагинация). */
 export interface ElementsPage {
@@ -102,8 +118,15 @@ export interface FlashcardPayloadInput {
   backImageId?: string | null;
 }
 
+/** Payload элемента «ввод текстового ответа» в теле запроса: правило сверки необязательно (сервер подставит ignoreCase). */
+export interface TextInputPayloadInput {
+  question: string;
+  acceptedAnswers: string[];
+  matchingRule?: TextInputMatchingRule;
+}
+
 /** Payload в теле запроса — объединение по типам элементов. */
-export type ElementPayloadInput = FlashcardPayloadInput;
+export type ElementPayloadInput = FlashcardPayloadInput | TextInputPayloadInput;
 
 /** Тело POST /api/sets/{setId}/elements. */
 export interface CreateElementInput {

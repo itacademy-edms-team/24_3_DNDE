@@ -55,8 +55,9 @@ export function FlashcardFields({
           onChange({ ...draft, definition: event.currentTarget.value })
         }
         onBlur={onBlur}
-        minRows={3}
         autosize
+        minRows={3}
+        maxRows={5}
         mt="sm"
       />
     </>

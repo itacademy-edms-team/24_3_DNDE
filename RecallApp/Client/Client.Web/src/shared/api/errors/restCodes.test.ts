@@ -19,4 +19,19 @@ describe("restCodeMessages", () => {
     expect(restCodeMessage("session_expired")).toBeNull();
     expect(restCodeMessage(undefined)).toBeNull();
   });
+
+  // TC-12: серверные коды ввода ответа должны давать текст, а не общий фоллбек.
+  it("has a message for every TextInput element code", () => {
+    const codes = [
+      "Element.QuestionTooLong",
+      "Element.AnswerCountInvalid",
+      "Element.AnswerTooLong",
+      "Element.MatchingRuleInvalid",
+      "Element.PayloadTypeConflict",
+    ];
+
+    for (const code of codes) {
+      expect(restCodeMessage(code), code).not.toBeNull();
+    }
+  });
 });

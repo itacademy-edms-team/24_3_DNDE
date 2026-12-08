@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Button,
   Center,
   Group,
@@ -28,6 +27,7 @@ import { ArrowLeft, Plus } from "@phosphor-icons/react";
 import { Link, useParams } from "react-router";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { RequireSession } from "@/features/session/ui/RequireSession";
 import { useSet } from "@/features/sets/api/useSet";
 import { useElements } from "@/features/sets/api/useElements";
@@ -38,10 +38,17 @@ import {
   useUpdateElement,
 } from "@/features/sets/api/useElementMutations";
 import { ElementCard, type EditorCard } from "@/features/sets/ui/ElementCard";
+import { AddElementModal } from "@/features/sets/ui/AddElementModal";
 import { flashcard } from "@/features/sets/ui/flashcard";
+import { textInput } from "@/features/sets/ui/textInput";
 import { useMediaLinks } from "@/features/media/api/useMediaLinks";
-import type { Element, ElementPayloadInput } from "@/features/sets/model/types";
+import type {
+  Element,
+  ElementType,
+  ElementPayloadInput,
+} from "@/features/sets/model/types";
 
+/** Время задержки автосохранения после ввода (мс). */
 const AUTOSAVE_DELAY = 600;
 
 // Dispatch-точки по типу элемента. Новый тип = добавить ветку (switch исчерпывающий, TS заставит).
@@ -54,6 +61,13 @@ function toEditorCard(element: Element): EditorCard {
         type: "flashcard",
         payload: flashcard.toDraft(element.payload, element.images),
       };
+    case "TextInput":
+      return {
+        id: element.id,
+        isDraft: false,
+        type: "TextInput",
+        payload: textInput.toDraft(element.payload),
+      };
   }
 }
 
@@ -61,6 +75,8 @@ function toApiPayload(card: EditorCard): ElementPayloadInput {
   switch (card.type) {
     case "flashcard":
       return flashcard.toApiPayload(card.payload);
+    case "TextInput":
+      return textInput.toApiPayload(card.payload);
   }
 }
 
@@ -68,6 +84,8 @@ function isComplete(card: EditorCard): boolean {
   switch (card.type) {
     case "flashcard":
       return flashcard.isComplete(card.payload);
+    case "TextInput":
+      return textInput.isComplete(card.payload);
   }
 }
 
@@ -80,6 +98,8 @@ function cardMediaIds(card: EditorCard): string[] {
         (mediaId): mediaId is string => Boolean(mediaId),
       );
     }
+    case "TextInput":
+      return [];
   }
 }
 
@@ -97,7 +117,7 @@ export function EditSetPage() {
 /** Загружает набор и элементы, отдаёт дальше в EditorBoard (монтируется по key=setId). */
 function EditSetContent({ setId }: { setId: string }) {
   const { data: set } = useSet(setId);
-  const { data: elements, isPending, error } = useElements(setId);
+  const { data: elements, isPending, error, refetch } = useElements(setId);
 
   if (isPending) {
     return (
@@ -108,16 +128,12 @@ function EditSetContent({ setId }: { setId: string }) {
   }
 
   if (!elements) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось загрузить набор</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось загрузить набор"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 
@@ -131,7 +147,7 @@ function EditSetContent({ setId }: { setId: string }) {
   );
 }
 
-/** Редактирование: локальный список карточек — источник истины, автозапись debounce+blur. */
+/** Редактирование: локальный список карточек - источник истины, автозапись debounce+blur. */
 function EditorBoard({
   setId,
   title,
@@ -144,7 +160,7 @@ function EditorBoard({
   const [cards, setCards] = useState<EditorCard[]>(() =>
     initialElements.map(toEditorCard),
   );
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [addOpened, setAddOpened] = useState(false);
 
   const create = useCreateElement(setId);
   const update = useUpdateElement(setId);
@@ -155,16 +171,31 @@ function EditorBoard({
   useMediaLinks(cards.flatMap(cardMediaIds));
 
   const saveTimers = useRef(new Map<string, number>());
+  // Последнее содержимое, отправленное на сервер по элементу. То же самое повторно не шлём:
+  // иначе каждый blur поля карточки даёт новый запрос, а с ним - повторный тост об ошибке.
+  const lastSent = useRef(new Map<string, string>());
   const creatingDrafts = useRef(new Set<string>());
   const draftCounter = useRef(0);
 
   const sensors = useSensors(
-    // distance 8: drag стартует после сдвига на 8px — клики/скролл не перехватываются.
+    // distance 8: drag стартует после сдвига на 8px - клики/скролл не перехватываются.
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+
+  // Загруженные элементы уже лежат на сервере в таком виде - считать их отправленными.
+  useEffect(() => {
+    for (const element of initialElements) {
+      lastSent.current.set(
+        element.id,
+        JSON.stringify(toApiPayload(toEditorCard(element))),
+      );
+    }
+    // Массив приходит один раз: доска смонтирована по key=setId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Не даём отложенным сохранениям выстрелить после размонтирования (иначе onError сработает на мёртвом компоненте).
   useEffect(() => {
@@ -174,13 +205,20 @@ function EditorBoard({
     };
   }, []);
 
-  const fail = () =>
-    setSaveError("Не удалось сохранить изменения. Проверьте соединение.");
-
+  // Ошибки мутаций показывает глобальный слой (тост из MutationCache): доска не хранит их текст.
   const saveCard = (card: EditorCard) => {
+    const payload = toApiPayload(card);
+    const key = JSON.stringify(payload);
+    if (lastSent.current.get(card.id) === key) return;
+    lastSent.current.set(card.id, key);
     update.mutate(
-      { elementId: card.id, input: { payload: toApiPayload(card) } },
-      { onError: fail },
+      { elementId: card.id, input: { payload } },
+      {
+        // Повторяемая ошибка (сеть, 5xx): следующая попытка после blur должна пройти.
+        onError: (error) => {
+          if (toErrorView(error).retryable) lastSent.current.delete(card.id);
+        },
+      },
     );
   };
 
@@ -207,7 +245,8 @@ function EditorBoard({
     if (card && !card.isDraft) saveCard(card);
   };
 
-  // Черновик становится элементом, когда payload «полон» (для флеш-карточки — оба поля заполнены).
+  // Локальный черновик есть только у флеш-карточки: она уходит на сервер, когда оба поля заполнены.
+  // Ввод текстового ответа создаётся на сервере заглушкой сразу (пустые вопрос и эталон допустимы).
   const maybeCreate = (card: EditorCard) => {
     if (creatingDrafts.current.has(card.id)) return;
     if (!isComplete(card)) return;
@@ -218,14 +257,16 @@ function EditorBoard({
       {
         onSuccess: (element) => {
           creatingDrafts.current.delete(card.id);
+          lastSent.current.set(
+            element.id,
+            JSON.stringify(toApiPayload(toEditorCard(element))),
+          );
           setCards((prev) =>
             prev.map((c) => (c.id === card.id ? toEditorCard(element) : c)),
           );
         },
-        onError: () => {
-          creatingDrafts.current.delete(card.id);
-          fail();
-        },
+        // Тост покажет глобальный слой; здесь только снимаем блокировку повторной отправки.
+        onError: () => creatingDrafts.current.delete(card.id),
       },
     );
   };
@@ -236,7 +277,23 @@ function EditorBoard({
     else scheduleSave(updated);
   };
 
-  const addCard = () => {
+  const addCard = (type: ElementType) => {
+    if (type === "TextInput") {
+      create.mutate(
+        { type, payload: textInput.stubPayload() },
+        {
+          onSuccess: (element) => {
+            lastSent.current.set(
+              element.id,
+              JSON.stringify(toApiPayload(toEditorCard(element))),
+            );
+            setCards((prev) => [...prev, toEditorCard(element)]);
+          },
+        },
+      );
+      return;
+    }
+
     const localId = `local-${draftCounter.current++}`;
     setCards((prev) => [
       ...prev,
@@ -255,9 +312,10 @@ function EditorBoard({
       clearTimeout(timer);
       saveTimers.current.delete(id);
     }
+    lastSent.current.delete(id);
     const card = cards.find((c) => c.id === id);
     setCards((prev) => prev.filter((c) => c.id !== id));
-    if (card && !card.isDraft) remove.mutate(id, { onError: fail });
+    if (card && !card.isDraft) remove.mutate(id);
   };
 
   const persistOrder = (next: EditorCard[], movedId: string) => {
@@ -273,11 +331,15 @@ function EditorBoard({
     // Единственный элемент в наборе: соседей нет, менять нечего.
     if (!previousId && !nextId) return;
 
-    move.mutate({ elementId: movedId, previousId, nextId }, { onError: fail });
+    move.mutate({ elementId: movedId, previousId, nextId });
   };
 
   // Ближайший сохранённый сосед в направлении dir: черновики пропускаются.
-  const neighbourId = (list: EditorCard[], index: number, dir: -1 | 1): string | null => {
+  const neighbourId = (
+    list: EditorCard[],
+    index: number,
+    dir: -1 | 1,
+  ): string | null => {
     for (let i = index + dir; i >= 0 && i < list.length; i += dir) {
       if (!list[i].isDraft) return list[i].id;
     }
@@ -318,18 +380,12 @@ function EditorBoard({
         </Group>
       </Group>
 
-      {saveError && (
-        <Alert color="red" withCloseButton onClose={() => setSaveError(null)}>
-          {saveError}
-        </Alert>
-      )}
-
       {cards.length === 0 ? (
         <Center py="xl">
           <Stack gap="xs" align="center">
             <Text c="dimmed">Набор пуст.</Text>
             <Text c="dimmed" size="sm">
-              Добавьте первую карточку.
+              Добавьте первый элемент.
             </Text>
           </Stack>
         </Center>
@@ -340,26 +396,30 @@ function EditorBoard({
           onDragEnd={handleDragEnd}
         >
           <div
-            style={move.isPending ? { pointerEvents: "none", opacity: 0.6 } : undefined}
+            style={
+              move.isPending
+                ? { pointerEvents: "none", opacity: 0.6 }
+                : undefined
+            }
           >
-          <SortableContext
-            items={cards.map((c) => c.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            {cards.map((card, index) => (
-              <ElementCard
-                key={card.id}
-                card={card}
-                index={index}
-                total={cards.length}
-                onCardChange={changeCard}
-                onBlur={() => flushSave(card.id)}
-                onDelete={() => removeCard(card.id)}
-                onMoveUp={() => moveCard(card.id, -1)}
-                onMoveDown={() => moveCard(card.id, 1)}
-              />
-            ))}
-          </SortableContext>
+            <SortableContext
+              items={cards.map((c) => c.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {cards.map((card, index) => (
+                <ElementCard
+                  key={card.id}
+                  card={card}
+                  index={index}
+                  total={cards.length}
+                  onCardChange={changeCard}
+                  onBlur={() => flushSave(card.id)}
+                  onDelete={() => removeCard(card.id)}
+                  onMoveUp={() => moveCard(card.id, -1)}
+                  onMoveDown={() => moveCard(card.id, 1)}
+                />
+              ))}
+            </SortableContext>
           </div>
         </DndContext>
       )}
@@ -367,10 +427,20 @@ function EditorBoard({
       <Button
         variant="light"
         leftSection={<Plus size={16} />}
-        onClick={addCard}
+        loading={create.isPending}
+        onClick={() => setAddOpened(true)}
       >
-        Добавить карточку
+        Добавить
       </Button>
+
+      <AddElementModal
+        opened={addOpened}
+        onClose={() => setAddOpened(false)}
+        onChoose={(type) => {
+          setAddOpened(false);
+          addCard(type);
+        }}
+      />
     </Stack>
   );
 }

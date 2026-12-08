@@ -12,6 +12,7 @@ import { useIntersection } from "@mantine/hooks";
 import { Lightning, Plus } from "@phosphor-icons/react";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { RequireSession } from "@/features/session/ui/RequireSession";
 import { useSets } from "@/features/sets/api/useSets";
 import { DeleteSetModal } from "@/features/sets/ui/DeleteSetModal";
@@ -41,6 +42,7 @@ function SetsContent() {
     isPending,
     isError,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -69,16 +71,12 @@ function SetsContent() {
   }
 
   if (isError) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось загрузить наборы</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось загрузить наборы"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 
@@ -94,7 +92,10 @@ function SetsContent() {
           >
             Быстрая карточка
           </Button>
-          <Button leftSection={<Plus size={16} />} onClick={() => setModal({ kind: "create" })}>
+          <Button
+            leftSection={<Plus size={16} />}
+            onClick={() => setModal({ kind: "create" })}
+          >
             Создать набор
           </Button>
         </Group>

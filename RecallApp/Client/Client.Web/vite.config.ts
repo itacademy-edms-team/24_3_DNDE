@@ -40,5 +40,9 @@ export default defineConfig({
     // Vite отклоняет запросы с неизвестным заголовком Host (защита от DNS-rebinding).
     allowedHosts: ["app.recallapp.localhost"],
     hmr: behindProxy ? { clientPort: 443 } : undefined,
+    // В контейнере исходники приходят bind-mount из Windows: события файловой системы
+    // доходят не всегда, и Vite продолжает отдавать старые модули. Опрос надёжен,
+    // node_modules Vite не опрашивает (server.watch.ignored по умолчанию).
+    watch: behindProxy ? { usePolling: true, interval: 300 } : undefined,
   },
 });

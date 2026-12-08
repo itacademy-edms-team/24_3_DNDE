@@ -22,16 +22,24 @@ export const restCodeMessages: Record<string, string> = {
   "Set.TitleTooLong": "Название набора слишком длинное.",
   "Set.DescriptionTooLong": "Описание набора слишком длинное.",
   // Домен Sets — элементы
-  "Element.NotFound": "Карточка не найдена.",
+  "Element.NotFound": "Элемент не найден.",
   "Element.TermRequired": "Укажите термин.",
   "Element.TermTooLong": "Термин слишком длинный.",
   "Element.DefinitionRequired": "Укажите определение.",
   "Element.DefinitionTooLong": "Определение слишком длинное.",
   "Element.TypeUnsupported": "Тип элемента не поддерживается.",
-  "Element.PayloadInvalid": "Неверный формат содержимого карточки.",
-  "Element.OrderNeighboursRequired": "Не удалось определить, куда перенести карточку.",
+  "Element.PayloadInvalid": "Неверный формат содержимого элемента.",
+  "Element.QuestionTooLong": "Вопрос слишком длинный.",
+  "Element.AnswerCountInvalid":
+    "У элемента должен быть хотя бы один эталон (не больше девяти).",
+  "Element.AnswerTooLong": "Эталон слишком длинный.",
+  "Element.MatchingRuleInvalid": "Неизвестное правило сверки ответа.",
+  "Element.PayloadTypeConflict":
+    "Содержимое не соответствует типу элемента. Обновите страницу.",
+  "Element.OrderNeighboursRequired":
+    "Не удалось определить, куда перенести элемент.",
   "Element.OrderInvalid": "Некорректные соседи для перестановки.",
-  "Element.OrderNeighbourNotFound": "Карточка-сосед не найдена в наборе.",
+  "Element.OrderNeighbourNotFound": "Соседний элемент не найден в наборе.",
   // Домен Media
   "Media.NotFound": "Файл не найден.",
   "Media.LinksLimitExceeded": "Слишком много изображений в запросе.",

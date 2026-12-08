@@ -9,18 +9,27 @@ import {
 } from "@phosphor-icons/react";
 
 import { FlashcardFields } from "./FlashcardFields";
+import { TextInputFields } from "./TextInputFields";
 import type { FlashcardDraft } from "./flashcard";
+import type { TextInputDraft } from "./textInput";
 
 /**
- * Карточка в редакторе — размеченное объединение по `type`.
+ * Карточка в редакторе - размеченное объединение по `type`.
  * Новый тип = добавить вариант сюда + ветку в dispatch ниже + модуль полей типа.
  */
-export type EditorCard = {
-  id: string;
-  isDraft: boolean;
-  type: "flashcard";
-  payload: FlashcardDraft;
-};
+export type EditorCard =
+  | {
+      id: string;
+      isDraft: boolean;
+      type: "flashcard";
+      payload: FlashcardDraft;
+    }
+  | {
+      id: string;
+      isDraft: boolean;
+      type: "TextInput";
+      payload: TextInputDraft;
+    };
 
 interface ElementCardProps {
   card: EditorCard;
@@ -36,7 +45,7 @@ interface ElementCardProps {
 
 /**
  * Оболочка карточки: общая «рама» (ручка DnD + меню действий) + поля конкретного типа.
- * Перестановка — через @dnd-kit/sortable (Pointer/Keyboard-сенсоры), работает мышью и пальцем.
+ * Перестановка - через @dnd-kit/sortable (Pointer/Keyboard-сенсоры), работает мышью и пальцем.
  */
 export function ElementCard({
   card,
@@ -89,7 +98,7 @@ export function ElementCard({
             cursor: card.isDraft ? "default" : "grab",
             display: "flex",
             padding: 4,
-            // Без touch-action браузер перехватывает жест под скролл — DnD на таче не стартует.
+            // Без touch-action браузер перехватывает жест под скролл - DnD на таче не стартует.
             touchAction: "none",
           }}
         >
@@ -101,7 +110,7 @@ export function ElementCard({
             <ActionIcon
               variant="subtle"
               color="gray"
-              aria-label="Действия с карточкой"
+              aria-label="Действия с элементом"
             >
               <GearSixIcon size={20} />
             </ActionIcon>
@@ -138,7 +147,13 @@ export function ElementCard({
           onChange={(draft) => onCardChange({ ...card, payload: draft })}
           onBlur={onBlur}
         />
-      ) : null}
+      ) : (
+        <TextInputFields
+          draft={card.payload}
+          onChange={(draft) => onCardChange({ ...card, payload: draft })}
+          onBlur={onBlur}
+        />
+      )}
     </Card>
   );
 }

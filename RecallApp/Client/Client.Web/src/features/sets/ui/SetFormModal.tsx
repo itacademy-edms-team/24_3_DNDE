@@ -9,7 +9,7 @@ import {
 } from "@mantine/core";
 import { useState } from "react";
 
-import { toErrorView } from "@/shared/api/errors/errorView";
+import { hasFieldErrors, toErrorView } from "@/shared/api/errors/errorView";
 import {
   useCreateSet,
   useUpdateSet,
@@ -56,6 +56,9 @@ export function SetFormModal({ set, onClose }: SetFormModalProps) {
 
   const mutationError = create.error ?? update.error;
   const serverView = mutationError ? toErrorView(mutationError) : null;
+  // Ошибки полей от сервера остаются в форме; остальное (сеть, 5xx) показывает глобальный тост.
+  const showServerFieldError =
+    serverView !== null && hasFieldErrors(serverView);
   const isPending = create.isPending || update.isPending;
 
   // Ошибка показывается только после попытки отправки. Дальше пересчитываем её на каждый ввод:
@@ -111,7 +114,7 @@ export function SetFormModal({ set, onClose }: SetFormModalProps) {
       centered
     >
       <Stack gap="md">
-        {serverView && (
+        {showServerFieldError && serverView && (
           <Text c="red" size="sm">
             {serverView.message}
           </Text>
@@ -130,8 +133,9 @@ export function SetFormModal({ set, onClose }: SetFormModalProps) {
           value={description}
           onChange={(event) => changeDescription(event.currentTarget.value)}
           error={fieldErrors.description?.[0]}
-          minRows={3}
           autosize
+          minRows={3}
+          maxRows={5}
         />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

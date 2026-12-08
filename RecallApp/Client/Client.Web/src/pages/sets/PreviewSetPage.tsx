@@ -14,6 +14,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { Link, useParams } from "react-router";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { RequireSession } from "@/features/session/ui/RequireSession";
 import { useSet } from "@/features/sets/api/useSet";
 import { useElementsPaged } from "@/features/sets/api/useElementsPaged";
@@ -21,6 +22,7 @@ import {
   useMediaLink,
   useMediaLinks,
 } from "@/features/media/api/useMediaLinks";
+import { textInput } from "@/features/sets/ui/textInput";
 import type { Element } from "@/features/sets/model/types";
 
 const SWIPE_THRESHOLD = 50;
@@ -35,6 +37,34 @@ function elementMediaIds(element: Element): string[] {
         Boolean(mediaId),
       );
     }
+    case "TextInput":
+      return [];
+  }
+}
+
+/** Что показать на лицевой и оборотной стороне: новый тип элемента = ветка здесь. */
+interface ElementFaces {
+  front: string;
+  back: string;
+  frontMediaId?: string;
+  backMediaId?: string;
+}
+
+function elementFaces(element: Element): ElementFaces {
+  switch (element.type) {
+    case "flashcard":
+      return {
+        front: element.payload.term,
+        back: element.payload.definition,
+        frontMediaId: element.payload.frontImageId ?? undefined,
+        backMediaId: element.payload.backImageId ?? undefined,
+      };
+    case "TextInput":
+      // Владелец смотрит свой набор: эталоны видны на обороте без ввода ответа.
+      return {
+        front: textInput.faceText(element.payload.question),
+        back: textInput.disclosureText(element.payload.acceptedAnswers),
+      };
   }
 }
 
@@ -55,6 +85,7 @@ function PreviewContent({ setId }: { setId: string }) {
     data,
     isPending,
     error,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -89,16 +120,12 @@ function PreviewContent({ setId }: { setId: string }) {
   }
 
   if (!data) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось загрузить набор</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось загрузить набор"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 
@@ -206,6 +233,7 @@ function FlipCard({ element, onPrev, onNext }: FlipCardProps) {
     }
   };
 
+  const faces = elementFaces(element);
   const frontImage = element.images?.front?.display?.url;
   const backImage = element.images?.back?.display?.url;
 
@@ -236,14 +264,14 @@ function FlipCard({ element, onPrev, onNext }: FlipCardProps) {
         }}
       >
         <FlipFace
-          mediaId={element.payload.frontImageId ?? undefined}
+          mediaId={faces.frontMediaId}
           image={frontImage}
-          text={element.payload.term}
+          text={faces.front}
         />
         <FlipFace
-          mediaId={element.payload.backImageId ?? undefined}
+          mediaId={faces.backMediaId}
           image={backImage}
-          text={element.payload.definition}
+          text={faces.back}
           back
         />
       </div>
