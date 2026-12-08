@@ -42,7 +42,7 @@ public static class ElementErrors
     /// </summary>
     public static readonly Error TypeUnsupported = Error.Validation(
         code: "Element.TypeUnsupported",
-        description: "Only the flashcard element type is supported in this version.",
+        description: "Element type is unknown or not supported in this version.",
         metadata: new Dictionary<string, object> { ["target"] = "element.type" });
 
     /// <summary>
@@ -129,6 +129,73 @@ public static class ElementErrors
             ["length"] = length,
             ["max"] = ElementConstraints.DefinitionMaxLength,
         });
+
+    /// <summary>
+    /// Создаёт ошибку превышения допустимой длины вопроса.
+    /// </summary>
+    /// <param name="length">Фактическая длина после нормализации.</param>
+    /// <returns>Ошибка валидации с кодом <c>Element.QuestionTooLong</c>
+    /// и фактической и максимальной длиной в метаданных.</returns>
+    public static Error QuestionTooLong(int length) => Error.Validation(
+        code: "Element.QuestionTooLong",
+        description: $"Question length {length} exceeds limit {ElementConstraints.QuestionMaxLength}.",
+        metadata: new Dictionary<string, object>
+        {
+            ["target"] = "element.payload.question",
+            ["length"] = length,
+            ["max"] = ElementConstraints.QuestionMaxLength,
+        });
+
+    /// <summary>
+    /// Создаёт ошибку числа эталонов вне допустимого диапазона.
+    /// </summary>
+    /// <param name="count">Фактическое число эталонов.</param>
+    /// <returns>Ошибка валидации с кодом <c>Element.AnswerCountInvalid</c>
+    /// и фактическим, минимальным и максимальным числом в метаданных.</returns>
+    public static Error AnswerCountInvalid(int count) => Error.Validation(
+        code: "Element.AnswerCountInvalid",
+        description: $"Accepted answers count {count} is outside the allowed range {ElementConstraints.MinAcceptedAnswers}..{ElementConstraints.MaxAcceptedAnswers}.",
+        metadata: new Dictionary<string, object>
+        {
+            ["target"] = "element.payload.acceptedAnswers",
+            ["count"] = count,
+            ["min"] = ElementConstraints.MinAcceptedAnswers,
+            ["max"] = ElementConstraints.MaxAcceptedAnswers,
+        });
+
+    /// <summary>
+    /// Создаёт ошибку превышения допустимой длины эталона.
+    /// </summary>
+    /// <param name="length">Фактическая длина после нормализации.</param>
+    /// <returns>Ошибка валидации с кодом <c>Element.AnswerTooLong</c>
+    /// и фактической и максимальной длиной в метаданных.</returns>
+    public static Error AnswerTooLong(int length) => Error.Validation(
+        code: "Element.AnswerTooLong",
+        description: $"Accepted answer length {length} exceeds limit {ElementConstraints.AcceptedAnswerMaxLength}.",
+        metadata: new Dictionary<string, object>
+        {
+            ["target"] = "element.payload.acceptedAnswers",
+            ["length"] = length,
+            ["max"] = ElementConstraints.AcceptedAnswerMaxLength,
+        });
+
+    /// <summary>
+    /// Правило сверки неизвестно или не поддерживается в этой версии.
+    /// </summary>
+    public static readonly Error MatchingRuleInvalid = Error.Validation(
+        code: "Element.MatchingRuleInvalid",
+        description: "Matching rule must be a known value.",
+        metadata: new Dictionary<string, object> { ["target"] = "element.payload.matchingRule" });
+
+    /// <summary>
+    /// Создаёт ошибку содержимого, записанного по схеме другого типа элемента.
+    /// </summary>
+    /// <param name="expected">Тип элемента, по схеме которого должно быть записано содержимое.</param>
+    /// <returns>Ошибка валидации с кодом <c>Element.PayloadTypeConflict</c>.</returns>
+    public static Error PayloadTypeConflict(ElementType expected) => Error.Validation(
+        code: "Element.PayloadTypeConflict",
+        description: $"Payload keys belong to another element type; expected the '{expected.ToContractValue()}' schema.",
+        metadata: new Dictionary<string, object> { ["target"] = "element.payload" });
 
     /// <summary>
     /// Перестановка без соседей: непонятно, куда ставить элемент.

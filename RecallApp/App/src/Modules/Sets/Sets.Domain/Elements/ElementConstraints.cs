@@ -9,11 +9,23 @@ namespace Sets.Domain.Elements;
 /// </remarks>
 public static class ElementConstraints
 {
-    /// <summary>Максимальная длина термина после trim.</summary>
+    /// <summary>Максимальная длина термина элемента флеш-карточка после trim.</summary>
     public const int TermMaxLength = 500;
 
-    /// <summary>Максимальная длина определения после trim.</summary>
+    /// <summary>Максимальная длина определения элемента флеш-карточка после trim.</summary>
     public const int DefinitionMaxLength = 2000;
+
+    /// <summary>Максимальная длина вопроса элемента ввода текстового ответа после trim.</summary>
+    public const int QuestionMaxLength = 999;
+
+    /// <summary>Максимальная длина эталона элемента ввода текстового ответа после trim.</summary>
+    public const int AcceptedAnswerMaxLength = 49;
+
+    /// <summary>Минимальное число эталонов в элементе ввода текстового ответа.</summary>
+    public const int MinAcceptedAnswers = 1;
+
+    /// <summary>Максимальное число эталонов в элементе ввода текстового ответа.</summary>
+    public const int MaxAcceptedAnswers = 9;
 }
 
 /// <summary>

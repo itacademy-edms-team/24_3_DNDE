@@ -37,5 +37,9 @@ public sealed class ConstraintsTests
     {
         Assert.Equal(500, ElementConstraints.TermMaxLength);
         Assert.Equal(2000, ElementConstraints.DefinitionMaxLength);
+        Assert.Equal(999, ElementConstraints.QuestionMaxLength);
+        Assert.Equal(49, ElementConstraints.AcceptedAnswerMaxLength);
+        Assert.Equal(1, ElementConstraints.MinAcceptedAnswers);
+        Assert.Equal(9, ElementConstraints.MaxAcceptedAnswers);
     }
 }

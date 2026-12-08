@@ -13,6 +13,9 @@ public enum ElementType
 {
     /// <summary>Флеш-карточка: термин и определение.</summary>
     Flashcard = 1,
+
+    /// <summary>Ввод текстового ответа: вопрос, эталоны и правило сверки.</summary>
+    TextInput = 2,
 }
 
 /// <summary>
@@ -26,18 +29,32 @@ public static class ElementTypeNames
     public const string Flashcard = "flashcard";
 
     /// <summary>
+    /// Контрактное имя типа <c>ввод текстового ответа</c>.
+    /// </summary>
+    /// <remarks>
+    /// Новые типы именуются в PascalCase; <see cref="Flashcard"/> остаётся в нижнем регистре
+    /// до отдельной правки контракта.
+    /// </remarks>
+    public const string TextInput = "TextInput";
+
+    /// <summary>
     /// Пытается разобрать контрактное имя типа элемента.
     /// </summary>
-    /// <param name="value">Разбираемое имя.</param>
+    /// <param name="value">Разбираемое имя; пробелы по краям и регистр не важны.</param>
     /// <param name="type">Тип элемента, полученный при успешном разборе.</param>
     /// <returns><see langword="true"/>, если разбор завершился успешно, иначе <see langword="false"/>.</returns>
     public static bool TryParse(string? value, out ElementType type)
     {
         type = default;
-        if (!string.Equals(value?.Trim(), Flashcard, StringComparison.OrdinalIgnoreCase))
+        var name = value?.Trim();
+
+        if (string.Equals(name, Flashcard, StringComparison.OrdinalIgnoreCase))
+            type = ElementType.Flashcard;
+        else if (string.Equals(name, TextInput, StringComparison.OrdinalIgnoreCase))
+            type = ElementType.TextInput;
+        else
             return false;
 
-        type = ElementType.Flashcard;
         return true;
     }
 
@@ -50,6 +67,7 @@ public static class ElementTypeNames
     public static string ToContractValue(this ElementType type) => type switch
     {
         ElementType.Flashcard => Flashcard,
+        ElementType.TextInput => TextInput,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type."),
     };
 }
