@@ -15,7 +15,8 @@ namespace Tests.Integration.Sets;
 /// Изображения в элементах: синхронная проверка готовности файла (Media.Contracts), ссылки в ответе
 /// и сообщения outbox для учёта использования (ADR 0040, онтология Media §7.4).
 /// </summary>
-public sealed class ElementImagesTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class ElementImagesTests
 {
     private readonly AppFactory _factory;
 

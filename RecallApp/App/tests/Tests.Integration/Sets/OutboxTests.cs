@@ -14,7 +14,8 @@ namespace Tests.Integration.Sets;
 /// обработчикам и ведёт жизненный цикл pending/processed/retrying/dead (ADR 0040).
 /// Таблица общая для прогона, поэтому тест находит своё сообщение по id (jsonb не ищется LIKE).
 /// </summary>
-public sealed class OutboxTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class OutboxTests
 {
     private readonly AppFactory _factory;
 

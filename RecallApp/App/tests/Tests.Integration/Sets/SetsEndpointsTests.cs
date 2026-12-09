@@ -9,7 +9,8 @@ namespace Tests.Integration.Sets;
 /// полная замена полей через PUT, мягкое удаление и курсорная пагинация (ADR 0039).
 /// У каждого теста свой пользователь, чтобы данные не пересекались.
 /// </summary>
-public sealed class SetsEndpointsTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class SetsEndpointsTests
 {
     private readonly AppFactory _factory;
 

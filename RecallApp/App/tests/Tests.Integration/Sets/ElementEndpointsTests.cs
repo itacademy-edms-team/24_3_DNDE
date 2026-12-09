@@ -8,7 +8,8 @@ namespace Tests.Integration.Sets;
 /// Элементы набора: единственный тип CREATE-01 (флеш-карточка), порядок рангами,
 /// перестановка по соседям и курсорная выдача по позиции.
 /// </summary>
-public sealed class ElementEndpointsTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class ElementEndpointsTests
 {
     private readonly AppFactory _factory;
 

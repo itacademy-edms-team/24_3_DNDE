@@ -13,15 +13,16 @@ namespace Tests.Integration;
 /// Защита от регрессии: при неверном типе проверки молча отказывают - User.Identity.Name вернёт null,
 /// IsInRole - false, [Authorize(Roles)] - 403 залогиненному пользователю, без ошибок и записей в лог.
 /// </summary>
-public sealed class JwtBearerOptionsTests : IDisposable
+[Collection("App")]
+public sealed class JwtBearerOptionsTests
 {
-    private readonly AppFactory _app = new();
+    private readonly AppFactory _app;
+
+    public JwtBearerOptionsTests(AppFactory app) => _app = app;
 
     private JwtBearerOptions Options =>
         _app.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
             .Get(JwtBearerDefaults.AuthenticationScheme);
-
-    public void Dispose() => _app.Dispose();
 
     [Fact]
     public void Options_DefaultConfiguration_KeepsRawClaimNames()

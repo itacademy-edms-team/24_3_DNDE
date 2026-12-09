@@ -10,7 +10,8 @@ namespace Tests.Integration.Sets;
 /// Элементы "ввод текстового ответа" (CORE-02) через API: создание с нормализацией,
 /// границы и коды ошибок, идемпотентность, обновление без смены типа, хранение в jsonb.
 /// </summary>
-public sealed class TextInputElementTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class TextInputElementTests
 {
     private const string TextType = "TextInput";
 

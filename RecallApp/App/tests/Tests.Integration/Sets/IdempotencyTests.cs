@@ -12,7 +12,8 @@ namespace Tests.Integration.Sets;
 /// Идемпотентность создания набора (онтология §8): ключ и запись коммитятся вместе,
 /// повтор с тем же телом отдаёт сохранённый ответ, с другим телом - 409.
 /// </summary>
-public sealed class IdempotencyTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class IdempotencyTests
 {
     private readonly AppFactory _factory;
 

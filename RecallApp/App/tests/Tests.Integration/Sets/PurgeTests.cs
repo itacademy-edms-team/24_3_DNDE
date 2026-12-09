@@ -12,7 +12,8 @@ namespace Tests.Integration.Sets;
 /// Физическая чистка мягко удалённого контента после окна retention (ADR 0036, ступень 3):
 /// просроченные tombstone удаляются, свежие остаются.
 /// </summary>
-public sealed class PurgeTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class PurgeTests
 {
     private readonly AppFactory _factory;
 

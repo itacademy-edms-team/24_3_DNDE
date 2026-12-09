@@ -8,7 +8,8 @@ namespace Tests.Integration.Sets;
 /// Идемпотентность создания элемента: ключ проверяется под локом набора (внутри транзакции),
 /// повтор отдаёт сохранённый ответ, другое тело - 409. Ошибка операции ключ не «съедает».
 /// </summary>
-public sealed class ElementIdempotencyTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class ElementIdempotencyTests
 {
     private readonly AppFactory _factory;
 
