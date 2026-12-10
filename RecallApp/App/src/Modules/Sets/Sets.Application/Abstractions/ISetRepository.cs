@@ -1,4 +1,6 @@
+using ErrorOr;
 using Sets.Application.Sets;
+using Sets.Domain;
 using Sets.Domain.Sets;
 
 namespace Sets.Application.Abstractions;
@@ -28,7 +30,7 @@ public interface ISetRepository
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Находит набор владельца по идентификатору.
+    /// Находит набор владельца по идентификатору и ставит его на отслеживание.
     /// </summary>
     /// <param name="id">Идентификатор набора.</param>
     /// <param name="ownerId">Владелец набора.</param>
@@ -37,7 +39,7 @@ public interface ISetRepository
     /// Набор или <see langword="null"/>,
     /// если набор не существует, удалён или принадлежит другому пользователю.
     /// </returns>
-    Task<Set?> FindOwnedAsync(Guid id, Guid ownerId, CancellationToken cancellationToken);
+    Task<Set?> FindOwnedAsync(SetId id, Guid ownerId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Добавляет новый набор в хранилище без сохранения.
@@ -49,5 +51,9 @@ public interface ISetRepository
     /// Сохраняет изменения, накопленные в хранилище.
     /// </summary>
     /// <param name="cancellationToken">Токен отмены.</param>
-    Task SaveChangesAsync(CancellationToken cancellationToken);
+    /// <returns>
+    /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Set.StaleVersion"/>,
+    /// если набор успел изменить другой запрос.
+    /// </returns>
+    Task<ErrorOr<Success>> SaveChangesAsync(CancellationToken cancellationToken);
 }

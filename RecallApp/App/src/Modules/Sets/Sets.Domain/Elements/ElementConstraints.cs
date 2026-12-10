@@ -4,7 +4,7 @@ namespace Sets.Domain.Elements;
 /// Предоставляет числовые ограничения элемента набора.
 /// </summary>
 /// <remarks>
-/// Единственный источник значений для EF-конфигурации, value objects и валидаторов (ADR 0038);
+/// Единственный источник значений для EF-конфигурации, value objects и обработчиков команд (ADR 0038);
 /// значения закреплены тестом-якорем.
 /// </remarks>
 public static class ElementConstraints

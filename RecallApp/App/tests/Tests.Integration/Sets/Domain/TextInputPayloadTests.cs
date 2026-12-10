@@ -1,11 +1,10 @@
-using System.Text.Json;
 using Sets.Domain.Elements;
 
 namespace Tests.Integration.Sets.Domain;
 
 /// <summary>
 /// Содержимое элемента "ввод текстового ответа": нормализация, границы длин и числа эталонов,
-/// правило сверки по умолчанию, сравнение по значению и разбор JSON по схеме.
+/// правило сверки по умолчанию, сравнение по значению.
 /// </summary>
 public sealed class TextInputPayloadTests
 {
@@ -16,7 +15,6 @@ public sealed class TextInputPayloadTests
 
         Assert.False(result.IsError);
         var payload = result.Value;
-        Assert.Equal(ElementType.TextInput, payload.Type);
         Assert.Equal("Столица Франции?", payload.Question.Value);
         Assert.Equal(new[] { "Париж", "", "" }, payload.AcceptedAnswers.Select(answer => answer.Value).ToArray());
         Assert.Equal(TextInputMatchingRule.IgnoreCase, payload.MatchingRule);
@@ -25,7 +23,7 @@ public sealed class TextInputPayloadTests
     [Fact]
     public void Create_Stub_IsValid()
     {
-        var result = TextInputPayload.Create(null, [""]);
+        var result = TextInputPayload.Create("", [""]);
 
         Assert.False(result.IsError);
         Assert.Equal("", result.Value.Question.Value);
@@ -35,7 +33,7 @@ public sealed class TextInputPayloadTests
     [Fact]
     public void Create_NineAnswers_IsAllowed()
     {
-        var result = TextInputPayload.Create("Вопрос", Enumerable.Range(1, 9).Select(index => index.ToString()));
+        var result = TextInputPayload.Create("Вопрос", Enumerable.Range(1, 9).Select(index => index.ToString()).ToArray());
 
         Assert.False(result.IsError);
         Assert.Equal(9, result.Value.AcceptedAnswers.Count);
@@ -46,7 +44,7 @@ public sealed class TextInputPayloadTests
     [InlineData(10)]
     public void Create_AnswerCountOutOfRange_ReturnsAnswerCountInvalid(int count)
     {
-        var result = TextInputPayload.Create("Вопрос", Enumerable.Range(1, count).Select(index => index.ToString()));
+        var result = TextInputPayload.Create("Вопрос", Enumerable.Range(1, count).Select(index => index.ToString()).ToArray());
 
         var error = Assert.Single(result.Errors);
         Assert.Equal("Element.AnswerCountInvalid", error.Code);
@@ -61,15 +59,14 @@ public sealed class TextInputPayloadTests
     {
         var result = TextInputPayload.Create("Вопрос", [new string('а', length)]);
 
-        if (!isError)
-        {
-            Assert.False(result.IsError);
-            return;
-        }
+        Assert.Equal(isError, result.IsError);
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("Element.AnswerTooLong", error.Code);
-        Assert.Equal("element.payload.acceptedAnswers", error.Metadata!["target"]);
+        if (isError)
+        {
+            var error = Assert.Single(result.Errors);
+            Assert.Equal("Element.AnswerTooLong", error.Code);
+            Assert.Equal("element.payload.acceptedAnswers", error.Metadata!["target"]);
+        }
     }
 
     [Theory]
@@ -79,15 +76,14 @@ public sealed class TextInputPayloadTests
     {
         var result = TextInputPayload.Create(new string('в', length), ["ответ"]);
 
-        if (!isError)
-        {
-            Assert.False(result.IsError);
-            return;
-        }
+        Assert.Equal(isError, result.IsError);
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("Element.QuestionTooLong", error.Code);
-        Assert.Equal("element.payload.question", error.Metadata!["target"]);
+        if (isError)
+        {
+            var error = Assert.Single(result.Errors);
+            Assert.Equal("Element.QuestionTooLong", error.Code);
+            Assert.Equal("element.payload.question", error.Metadata!["target"]);
+        }
     }
 
     [Fact]
@@ -111,7 +107,7 @@ public sealed class TextInputPayloadTests
     [Fact]
     public void Create_CopiesAnswers_SoLaterChangesDoNotAffectPayload()
     {
-        var source = new List<string?> { "первый" };
+        var source = new List<string> { "первый" };
         var payload = TextInputPayload.Create("Вопрос", source).Value;
 
         source.Add("второй");
@@ -136,132 +132,6 @@ public sealed class TextInputPayloadTests
         Assert.NotEqual(left, otherOrder);
         Assert.NotEqual(left, otherAnswers);
         Assert.Equal(left, (object)same);
-    }
-
-    [Fact]
-    public void ToStorageJson_WritesDiscriminatorRuleAndAnswers()
-    {
-        var payload = TextInputPayload.Create("Вопрос", ["а", ""], TextInputMatchingRule.Exact).Value;
-
-        var root = JsonDocument.Parse(ElementPayloadJson.ToStorageJson(payload)).RootElement;
-
-        Assert.Equal("TextInput", root.GetProperty("type").GetString());
-        Assert.Equal("Вопрос", root.GetProperty("question").GetString());
-        Assert.Equal(new[] { "а", "" }, root.GetProperty("acceptedAnswers").EnumerateArray().Select(item => item.GetString()).ToArray());
-        Assert.Equal("exact", root.GetProperty("matchingRule").GetString());
-    }
-
-    [Fact]
-    public void ToContractJson_HasNoDiscriminator()
-    {
-        var payload = TextInputPayload.Create("Вопрос", ["а"]).Value;
-
-        var root = JsonDocument.Parse(ElementPayloadJson.ToContractJson(payload)).RootElement;
-
-        Assert.False(root.TryGetProperty("type", out _));
-        Assert.Equal("ignoreCase", root.GetProperty("matchingRule").GetString());
-    }
-
-    [Fact]
-    public void FromStorageJson_RestoresEqualPayload()
-    {
-        var payload = TextInputPayload.Create("Столица Франции?", ["Париж", "Paris"]).Value;
-
-        var restored = ElementPayloadJson.FromStorageJson(ElementPayloadJson.ToStorageJson(payload));
-
-        Assert.Equal(payload, restored);
-    }
-
-    [Theory]
-    [InlineData("\"строка\"")]
-    [InlineData("{}")]
-    [InlineData("{\"acceptedAnswers\":[\"а\"]}")]
-    [InlineData("{\"question\":\"q\",\"acceptedAnswers\":\"Париж\"}")]
-    [InlineData("{\"question\":\"q\",\"acceptedAnswers\":[\"Париж\",42]}")]
-    [InlineData("{\"question\":42,\"acceptedAnswers\":[\"а\"]}")]
-    [InlineData("{\"question\":\"q\",\"acceptedAnswers\":null}")]
-    [InlineData("{\"question\":null,\"acceptedAnswers\":[\"а\"]}")]
-    [InlineData("{\"question\":\"q\",\"acceptedAnswers\":[\"а\"],\"matchingRule\":5}")]
-    public void Create_FromJson_BreaksSchema_ReturnsPayloadInvalid(string json)
-    {
-        var result = ElementPayloadJson.Create(ElementType.TextInput, Json(json));
-
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("Element.PayloadInvalid", error.Code);
-        Assert.Equal("element.payload", error.Metadata!["target"]);
-    }
-
-    [Theory]
-    [InlineData(ElementType.TextInput, "{\"term\":\"a\",\"definition\":\"b\"}")]
-    [InlineData(ElementType.Flashcard, "{\"question\":\"q\",\"acceptedAnswers\":[\"а\"]}")]
-    public void Create_FromJson_BodyOfOtherType_ReturnsPayloadTypeConflict(ElementType type, string json)
-    {
-        var result = ElementPayloadJson.Create(type, Json(json));
-
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("Element.PayloadTypeConflict", error.Code);
-        Assert.Equal("element.payload", error.Metadata!["target"]);
-    }
-
-    [Theory]
-    [InlineData("{\"question\":\"q\",\"acceptedAnswers\":[\"а\"],\"term\":\"ключ чужого типа\"}")]
-    [InlineData("{\"question\":\"q\",\"acceptedAnswers\":[\"а\"],\"questionn\":\"опечатка в ключе\"}")]
-    public void Create_FromJson_UnknownKeyAlongsideOwn_ReturnsPayloadInvalid(string json)
-    {
-        var result = ElementPayloadJson.Create(ElementType.TextInput, Json(json));
-
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("Element.PayloadInvalid", error.Code);
-        Assert.Equal("element.payload", error.Metadata!["target"]);
-    }
-
-    [Fact]
-    public void Create_FromJson_UnknownRule_ReturnsMatchingRuleInvalid()
-    {
-        var result = ElementPayloadJson.Create(
-            ElementType.TextInput,
-            Json("{\"question\":\"q\",\"acceptedAnswers\":[\"а\"],\"matchingRule\":\"strict\"}"));
-
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("Element.MatchingRuleInvalid", error.Code);
-        Assert.Equal("element.payload.matchingRule", error.Metadata!["target"]);
-    }
-
-    [Fact]
-    public void Create_FromJson_NoRule_DefaultsToIgnoreCase()
-    {
-        var result = ElementPayloadJson.Create(ElementType.TextInput, Json("{\"question\":\"q\",\"acceptedAnswers\":[\"а\"]}"));
-
-        Assert.Equal(TextInputMatchingRule.IgnoreCase, ((TextInputPayload)result.Value).MatchingRule);
-    }
-
-    [Fact]
-    public void Create_FromJson_EmptyAnswers_ReturnsAnswerCountInvalid()
-    {
-        var result = ElementPayloadJson.Create(ElementType.TextInput, Json("{\"question\":\"q\",\"acceptedAnswers\":[]}"));
-
-        Assert.Equal("Element.AnswerCountInvalid", result.FirstError.Code);
-    }
-
-    [Theory]
-    [InlineData("textinput", ElementType.TextInput)]
-    [InlineData(" TEXTINPUT ", ElementType.TextInput)]
-    [InlineData("Flashcard", ElementType.Flashcard)]
-    [InlineData("flashcard", ElementType.Flashcard)]
-    public void TryParse_TypeName_IgnoresCaseAndEdgeSpaces(string value, ElementType expected)
-    {
-        Assert.True(ElementTypeNames.TryParse(value, out var type));
-        Assert.Equal(expected, type);
-    }
-
-    [Theory]
-    [InlineData("text_input")]
-    [InlineData("number")]
-    [InlineData("")]
-    [InlineData(null)]
-    public void TryParse_UnknownTypeName_ReturnsFalse(string? value)
-    {
-        Assert.False(ElementTypeNames.TryParse(value, out _));
     }
 
     [Theory]
@@ -290,11 +160,5 @@ public sealed class TextInputPayloadTests
     {
         Assert.Equal(name, rule.ToContractValue());
         Assert.Equal(rule, TextInputMatchingRuleNames.TryParse(name, out var parsed) ? parsed : default);
-    }
-
-    private static JsonElement Json(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
     }
 }

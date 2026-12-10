@@ -36,7 +36,7 @@ internal sealed class SetsPurgeService(
 
                 var (sets, elements) = await SetsPurger.PurgeAsync(
                     context,
-                    clock.GetUtcNow().UtcDateTime - settings.Retention,
+                    clock.GetUtcNow() - settings.Retention,
                     settings.BatchSize,
                     stoppingToken);
 

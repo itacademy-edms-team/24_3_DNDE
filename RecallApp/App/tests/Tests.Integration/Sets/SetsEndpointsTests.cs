@@ -440,5 +440,32 @@ public sealed class SetsEndpointsTests
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>Тело удаления необязательное; неверное тело - ошибка с кодом, а не 400 без деталей.</summary>
+    [DatabaseFact]
+    public async Task DeleteSet_MalformedBody_Returns400WithPayloadInvalidCode()
+    {
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
+
+        var response = await SetsApi.DeleteAsync(client, $"/api/sets/{setId}", new { updatedAt = "not-a-date" });
+
+        await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Set.PayloadInvalid", "body");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/sets/{setId}")).StatusCode);
+    }
+
+    /// <summary>Нулевой идентификатор в маршруте - ошибка с кодом, а не «не найдено».</summary>
+    [Fact]
+    public async Task EmptySetId_Returns400WithSetIdInvalidCode()
+    {
+        using var client = _factory.CreateUserClient();
+        var url = $"/api/sets/{Guid.Empty}";
+
+        var get = await client.GetAsync(url);
+        await SetsApi.AssertProblemAsync(get, HttpStatusCode.BadRequest, "Set.IdInvalid");
+
+        var put = await SetsApi.PutAsync(client, url, new { title = "Название", description = (string?)null });
+        await SetsApi.AssertProblemAsync(put, HttpStatusCode.BadRequest, "Set.IdInvalid");
+    }
+
     private sealed record Page(JsonElement[] Items, string? NextCursor);
 }

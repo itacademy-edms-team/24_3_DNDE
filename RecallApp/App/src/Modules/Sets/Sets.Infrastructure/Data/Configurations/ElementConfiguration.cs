@@ -1,50 +1,59 @@
+using Common.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Sets.Application.Elements;
 using Sets.Domain.Elements;
 using Sets.Domain.Sets;
 
 namespace Sets.Infrastructure.Data.Configurations;
 
+/// <summary>
+/// Настраивает общую для всех типов часть хранения агрегата элемента в таблице <c>sets.elements</c>.
+/// </summary>
+/// <remarks>
+/// <para>Иерархия типов хранится в одной таблице (TPH):
+/// столбец <c>type</c> - дискриминатор,
+/// содержимое каждого наследника - тот же столбец <c>payload</c> (jsonb) через свой конвертер
+/// (правило наследника - в его конфигурации).</para>
+/// </remarks>
 internal sealed class ElementConfiguration : IEntityTypeConfiguration<Element>
 {
     public void Configure(EntityTypeBuilder<Element> builder)
     {
-        builder.ToTable("elements");
+        builder.ToTable("elements", table =>
+            table.HasCheckConstraint("ck_elements_payload_not_null", "payload IS NOT NULL"));
         builder.HasKey(element => element.Id);
 
-        builder.Property(element => element.Id).HasColumnName("id");
-        builder.Property(element => element.SetId).HasColumnName("set_id").IsRequired();
+        builder.Property(element => element.Id)
+            .HasColumnName("id")
+            .HasConversion(SetsConverters.ElementIdConverter);
 
-        builder.Property(element => element.Type)
-            .HasColumnName("type")
-            .HasMaxLength(32)
-            .HasConversion(
-                type => type.ToContractValue(),
-                value => ParseStoredType(value))
+        builder.Property(element => element.SetId)
+            .HasColumnName("set_id")
+            .HasConversion(SetsConverters.SetIdConverter)
             .IsRequired();
+
+        // Колонка type - дискриминатор TPH.
+        // В домене свойства нет: тип элемента задаёт класс наследника, поэтому колонка отображена как теневое свойство.
+        builder.Property<string>("type").HasMaxLength(32);
+        builder.HasDiscriminator<string>("type")
+            .HasValue<FlashcardElement>(ElementTypes.Flashcard)
+            .HasValue<TextInputElement>(ElementTypes.TextInput);
 
         // Строки сортируются побайтово (COLLATE "C"), чтобы правильно работало сравнение
         builder.Property(element => element.Position)
             .HasColumnName("position")
             .HasColumnType("text")
             .UseCollation("C")
+            .HasConversion(SetsConverters.PositionConverter)
             .IsRequired();
 
-        // Документное поле типа (ADR 0015): реляционная часть общая, состав payload задаёт тип.
-        // Один конвертер на один тип. Новый тип - новый конвертер и добавление новго HasConversion.
-        builder.Property(element => element.Payload)
-            .HasColumnName("payload")
-            .HasColumnType("jsonb")
-            .HasConversion(new ValueConverter<ElementPayload, string>(
-                payload => ElementPayloadJson.ToStorageJson(payload),
-                json => ElementPayloadJson.FromStorageJson(json)))
-            .IsRequired();
+        // Временные метки, глобальный фильтр мягкого удаления и токен конкурентности:
+        // правка и удаление проверяют, что элемент не менялся с момента чтения.
+        builder.OwnsAudit()
+            .Property(audit => audit.UpdatedAt)
+            .IsConcurrencyToken();
 
-        builder.Property(element => element.CreatedAt).HasColumnName("created_at");
-        builder.Property(element => element.UpdatedAt).HasColumnName("updated_at");
-        builder.Property(element => element.DeletedAt).HasColumnName("deleted_at");
-        
         // Элемент не может существовать вне набора
         builder.HasOne<Set>()
             .WithMany()
@@ -63,9 +72,28 @@ internal sealed class ElementConfiguration : IEntityTypeConfiguration<Element>
             .HasDatabaseName("ix_elements_set_id_position_id")
             .HasFilter("deleted_at IS NULL");
     }
+}
 
-    private static ElementType ParseStoredType(string value) =>
-        ElementTypeNames.TryParse(value, out var type)
-            ? type
-            : throw new InvalidOperationException($"Unknown element type '{value}' stored in sets.elements.");
+/// <summary>
+/// Настраивает хранение содержимого флеш-карточки в столбце <c>payload</c>.
+/// </summary>
+internal sealed class FlashcardElementConfiguration : IEntityTypeConfiguration<FlashcardElement>
+{
+    public void Configure(EntityTypeBuilder<FlashcardElement> builder) =>
+        builder.Property(element => element.Payload)
+            .HasColumnName("payload")
+            .HasColumnType("jsonb")
+            .HasConversion(PayloadConverters.FlashcardPayloadConverter);
+}
+
+/// <summary>
+/// Настраивает хранение содержимого элемента «ввод текстового ответа» в столбце <c>payload</c>.
+/// </summary>
+internal sealed class TextInputElementConfiguration : IEntityTypeConfiguration<TextInputElement>
+{
+    public void Configure(EntityTypeBuilder<TextInputElement> builder) =>
+        builder.Property(element => element.Payload)
+            .HasColumnName("payload")
+            .HasColumnType("jsonb")
+            .HasConversion(PayloadConverters.TextInputPayloadConverter);
 }

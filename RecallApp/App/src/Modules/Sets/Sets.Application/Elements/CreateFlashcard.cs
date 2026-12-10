@@ -4,37 +4,37 @@ using ErrorOr;
 using MediatR;
 using Media.Contracts;
 using Sets.Application.Abstractions;
+using Sets.Domain;
 using Sets.Domain.Elements;
-using Sets.Domain.Sets;
 
 namespace Sets.Application.Elements;
 
 /// <summary>
-/// Создаёт элемент набора и ставит его в конец.
+/// Создаёт флеш-карточку и ставит её в конец набора.
 /// </summary>
 /// <param name="SetId">Идентификатор набора.</param>
-/// <param name="Type">Контрактное имя типа элемента.</param>
-/// <param name="Payload">Содержимое элемента по схеме типа.</param>
+/// <param name="Content">Содержимое карточки из тела запроса; схему и значения проверяет
+/// <see cref="FlashcardContentRequest.ToPayload"/>.</param>
 /// <param name="IdempotencyKey">Значение заголовка Idempotency-Key; проверяется на HTTP-слое.</param>
 /// <remarks>
 /// <para>Элемент всегда встаёт в конец набора: ранг вычисляется после последнего элемента.</para>
-/// <para>Проверка ключа идемпотентности идёт под локом набора,
-/// поэтому параллельные запросы с одним ключом не создают два элемента.</para>
+/// <para>Лимит элементов и ключ идемпотентности проверяются под локом набора,
+/// поэтому параллельные запросы не создают лишних элементов.</para>
 /// </remarks>
-public sealed record CreateElementCommand(
-    Guid SetId,
-    string? Type,
-    System.Text.Json.JsonElement? Payload,
+public sealed record CreateFlashcardCommand(
+    SetId SetId,
+    FlashcardContentRequest Content,
     string IdempotencyKey)
     : IRequest<ErrorOr<ElementResponse>>
 {
     /// <summary>
-    /// Идентификатор операции в хранилище идемпотентности.
+    /// Идентификатор операции в хранилище идемпотентности (столбец <c>operation</c>).
+    /// Значение стабильно: оно уже записано в БД и не должно меняться при переименовании класса.
     /// </summary>
-    public const string Operation = "elements.create";
+    public const string Operation = "elements.flashcards.create";
 }
 
-public sealed class CreateElementHandler(
+public sealed class CreateFlashcardHandler(
     ISetRepository sets,
     IElementRepository elements,
     ISetsIdempotencyStore idempotency,
@@ -42,30 +42,20 @@ public sealed class CreateElementHandler(
     IPositionGenerator positionGenerator,
     ICurrentUser currentUser,
     TimeProvider clock)
-    : IRequestHandler<CreateElementCommand, ErrorOr<ElementResponse>>
+    : IRequestHandler<CreateFlashcardCommand, ErrorOr<ElementResponse>>
 {
     public async Task<ErrorOr<ElementResponse>> Handle(
-        CreateElementCommand command,
+        CreateFlashcardCommand command,
         CancellationToken cancellationToken)
     {
         if (currentUser.UserId is not { } ownerId)
-            return SetErrors.UserUnresolved;
+            return SetsDomainErrors.Set.UserUnresolved;
 
         var set = await sets.FindOwnedAsync(command.SetId, ownerId, cancellationToken);
         if (set is null)
-            return SetErrors.NotFound;
+            return SetsDomainErrors.Set.NotFound;
 
-        if (string.IsNullOrWhiteSpace(command.Type))
-            return ElementErrors.TypeRequired;
-
-        if (!ElementTypeNames.TryParse(command.Type, out var type))
-            return ElementErrors.TypeUnsupported;
-
-        if (command.Payload is not { } payloadJson)
-            return ElementErrors.PayloadRequired;
-
-        // Схема payload определяется типом: новый формат - правка ElementPayloadJson
-        var payload = ElementPayloadJson.Create(type, payloadJson);
+        var payload = command.Content.ToPayload();
         if (payload.IsError)
             return payload.Errors;
 
@@ -75,34 +65,41 @@ public sealed class CreateElementHandler(
         if (ready.IsError)
             return ready.Errors;
 
-        var requestHash = CreateElementRequestHash.Compute(type, payload.Value);
-        var now = clock.GetUtcNow().UtcDateTime;
+        var requestHash = CreateElementRequestHash.Compute(payload.Value);
+        var now = clock.GetUtcNow();
 
         return await elements.ExecuteLockedAsync<ErrorOr<ElementResponse>>(
             command.SetId,
-            async (_, token) => await idempotency.ExecuteAsync<ElementResponse>(
+            async (activeCount, token) => await idempotency.ExecuteAsync<ElementResponse>(
                 ownerId,
                 command.IdempotencyKey,
-                CreateElementCommand.Operation,
+                CreateFlashcardCommand.Operation,
                 requestHash,
                 operationBody: async innerToken =>
                 {
+                    // Лимит элементов проверяется под локом набора: число активных элементов зафиксировано.
+                    var limit = set.EnsureCanAddElement(activeCount);
+                    if (limit.IsError)
+                        return limit.Errors;
+
                     var last = await elements.GetLastAsync(command.SetId, innerToken);
                     var position = SetOrdering.PositionAtEnd(positionGenerator, last);
 
-                    var created = Element.Create(command.SetId, payload.Value, position, now);
+                    var created = FlashcardElement.Create(command.SetId, position, payload.Value, now);
                     if (created.IsError)
                         return created.Errors;
 
                     elements.Add(created.Value);
-                    set.MarkElementsChanged(now);
+                    set.MarkUpdated(now);
 
                     // Событие регистрируется на сущность, а в outbox его превратит interceptor (ADR 0040).
                     var scope = ElementMediaSlots.ElementScope(command.SetId, created.Value.Id);
                     created.Value.RegisterDomainEvent(new MediaReferencesChanged(
                         ownerId, scope, ElementMediaSlots.For(payload.Value, scope)));
 
-                    await elements.SaveChangesAsync(innerToken);
+                    var saved = await elements.SaveChangesAsync(innerToken);
+                    if (saved.IsError)
+                        return saved.Errors;
 
                     return ElementResponse.From(created.Value);
                 },

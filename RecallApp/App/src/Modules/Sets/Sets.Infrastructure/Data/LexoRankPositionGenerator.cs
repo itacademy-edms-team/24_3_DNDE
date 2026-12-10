@@ -1,4 +1,5 @@
 using AlgoLexoRank = LexoRank.LexoRank;
+using Common.Domain;
 using Sets.Domain.Elements;
 
 namespace Sets.Infrastructure.Data;
@@ -27,6 +28,6 @@ internal sealed class LexoRankPositionGenerator : IPositionGenerator
     public Position Between(Position? previous, Position? next)
     {
         var rank = AlgoLexoRank.CalculateBetween(previous?.Value, next?.Value);
-        return Position.FromStorage(rank.ToString());
+        return Position.Create(rank.ToString()).UnwrapFromDb(rank.ToString());
     }
 }

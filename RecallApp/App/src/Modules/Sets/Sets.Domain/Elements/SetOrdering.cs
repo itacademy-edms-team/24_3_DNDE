@@ -17,9 +17,9 @@ public static class SetOrdering
     /// Вычисляет позицию для перемещаемого элемента по его соседям.
     /// </summary>
     /// <remarks>
-    /// Существование перемещаемого элемента проверяет вызывающий код: 
+    /// Существование перемещаемого элемента проверяет вызывающий код:
     /// здесь проверяются только соседи.
-    /// Поэтому метод не возвращает <see cref="ElementErrors.NotFound"/>.
+    /// Поэтому метод не возвращает <see cref="SetsDomainErrors.Element.NotFound"/>.
     /// </remarks>
     /// <param name="generator">Вычислитель рангов.</param>
     /// <param name="current">Активные элементы набора по порядку.</param>
@@ -28,25 +28,25 @@ public static class SetOrdering
     /// <param name="nextId">Сосед после элемента; <see langword="null"/> - конец набора.</param>
     /// <returns>
     /// Позиция для элемента либо ошибка:
-    /// <see cref="ElementErrors.OrderNeighboursRequired"/> (не задан ни один сосед),
-    /// <see cref="ElementErrors.OrderInvalid"/> (некорректная пара соседей),
-    /// <see cref="ElementErrors.OrderNeighbourNotFound"/> (сосед не найден среди активных элементов).
+    /// <see cref="SetsDomainErrors.Element.OrderNeighboursRequired"/>,
+    /// <see cref="SetsDomainErrors.Element.OrderInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.OrderNeighbourNotFound"/>.
     /// </returns>
     public static ErrorOr<Position> PositionFor(
         IPositionGenerator generator,
         IReadOnlyList<Element> current,
-        Guid elementId,
-        Guid? previousId,
-        Guid? nextId)
+        ElementId elementId,
+        ElementId? previousId,
+        ElementId? nextId)
     {
         if (previousId is null && nextId is null)
-            return ElementErrors.OrderNeighboursRequired;
+            return SetsDomainErrors.Element.OrderNeighboursRequired;
 
         if (previousId == nextId)
-            return ElementErrors.OrderInvalid("neighbours are the same element");
+            return SetsDomainErrors.Element.OrderInvalid("neighbours are the same element");
 
         if (elementId == previousId || elementId == nextId)
-            return ElementErrors.OrderInvalid("element cannot be its own neighbour");
+            return SetsDomainErrors.Element.OrderInvalid("element cannot be its own neighbour");
 
         var previous = previousId is { } previousValue
             ? current.FirstOrDefault(element => element.Id == previousValue)
@@ -57,17 +57,15 @@ public static class SetOrdering
             : null;
 
         if (previousId is not null && previous is null)
-            return ElementErrors.OrderNeighbourNotFound(previousId.Value);
+            return SetsDomainErrors.Element.OrderNeighbourNotFound(previousId.Value);
 
         if (nextId is not null && next is null)
-            return ElementErrors.OrderNeighbourNotFound(nextId.Value);
+            return SetsDomainErrors.Element.OrderNeighbourNotFound(nextId.Value);
 
-        if (previous is not null && next is not null && string.CompareOrdinal(previous.Position, next.Position) >= 0)
-            return ElementErrors.OrderInvalid("previous element is not before the next element");
+        if (previous is not null && next is not null && previous.Position.CompareTo(next.Position) >= 0)
+            return SetsDomainErrors.Element.OrderInvalid("previous element is not before the next element");
 
-        return generator.Between(
-            previous is null ? null : Position.FromStorage(previous.Position),
-            next is null ? null : Position.FromStorage(next.Position));
+        return generator.Between(previous?.Position, next?.Position);
     }
 
     /// <summary>
@@ -78,5 +76,5 @@ public static class SetOrdering
     /// (например, из <c>GetLastAsync</c>); <see langword="null"/>, если набор пуст.</param>
     /// <returns>Позиция после последнего элемента.</returns>
     public static Position PositionAtEnd(IPositionGenerator generator, Element? last) =>
-        generator.Between(last is null ? null : Position.FromStorage(last.Position), null);
+        generator.Between(last?.Position, null);
 }

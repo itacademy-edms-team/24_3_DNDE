@@ -6,11 +6,35 @@ namespace Sets.Domain.Elements;
 /// Представляет вопрос элемента "ввод текстового ответа".
 /// </summary>
 /// <remarks>
-/// Пустой вопрос допустим: так хранится заглушка, которую автор заполнит позже (онтология §6.4).
+/// <para>Пустой вопрос допустим (<see cref="string.Empty"/>).</para>
+/// <para>Проверяет своё содержимое само: правила - в конструкторе,
+/// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
+/// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
 /// </remarks>
 public readonly record struct TextInputQuestion
 {
-    private TextInputQuestion(string value) => Value = value;
+    /// <summary>
+    /// Инициализирует вопрос с уже проверенным значением.
+    /// </summary>
+    /// <remarks>
+    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
+    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
+    /// </remarks>
+    /// <param name="value">Значение вопроса; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="value"/> длиннее <see cref="ElementConstraints.QuestionMaxLength"/>.
+    /// </exception>
+    private TextInputQuestion(string? value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (value.Length > ElementConstraints.QuestionMaxLength)
+            throw new InvalidOperationException(
+                $"{SetsDomainErrors.Element.QuestionTooLong(value.Length).Code}: Question is too long.");
+
+        Value = value;
+    }
 
     /// <summary>
     /// Значение вопроса в виде строки.
@@ -20,23 +44,18 @@ public readonly record struct TextInputQuestion
     /// <summary>
     /// Создаёт вопрос из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Сырая строка; пробелы по краям отбрасываются.</param>
-    /// <returns>Новый вопрос или ошибка <see cref="ElementErrors.QuestionTooLong"/>.</returns>
-    public static ErrorOr<TextInputQuestion> Create(string? raw)
+    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - если вопрос не задан
+    /// (или нужна заглушка).</param>
+    /// <returns>Новый вопрос или ошибка <see cref="SetsDomainErrors.Element.QuestionTooLong"/>.</returns>
+    public static ErrorOr<TextInputQuestion> Create(string raw)
     {
         var trimmed = raw?.Trim() ?? string.Empty;
+
         if (trimmed.Length > ElementConstraints.QuestionMaxLength)
-            return ElementErrors.QuestionTooLong(trimmed.Length);
+            return SetsDomainErrors.Element.QuestionTooLong(trimmed.Length);
 
         return new TextInputQuestion(trimmed);
     }
-
-    /// <summary>
-    /// Восстанавливает вопрос из сохранённого значения.
-    /// </summary>
-    /// <param name="value">Значение из хранилища; считается уже прошедшим проверку при записи.</param>
-    /// <returns>Вопрос.</returns>
-    public static TextInputQuestion FromStorage(string value) => new(value);
 
     /// <summary>
     /// Возвращает представление вопроса в виде строки.

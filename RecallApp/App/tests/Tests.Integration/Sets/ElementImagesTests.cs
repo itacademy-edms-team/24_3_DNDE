@@ -185,13 +185,9 @@ public sealed class ElementImagesTests
         string definition,
         Guid? frontImageId)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/sets/{setId}/elements")
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/sets/{setId}/elements/flashcards")
         {
-            Content = JsonContent.Create(new
-            {
-                type = "flashcard",
-                payload = new { term, definition, frontImageId, backImageId = (Guid?)null },
-            }),
+            Content = JsonContent.Create(new { term, definition, frontImageId, backImageId = (Guid?)null }),
         };
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         return client.SendAsync(request);

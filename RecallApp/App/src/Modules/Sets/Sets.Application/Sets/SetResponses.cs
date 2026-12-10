@@ -14,8 +14,8 @@ public sealed record SetSummaryResponse(
     Guid Id,
     string Title,
     string Description,
-    DateTime CreatedAt,
-    DateTime UpdatedAt)
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt)
 {
     /// <summary>
     /// Создаёт карточку набора по доменному набору.
@@ -23,7 +23,7 @@ public sealed record SetSummaryResponse(
     /// <param name="set">Доменный набор.</param>
     /// <returns>Карточка для списка.</returns>
     public static SetSummaryResponse From(Set set) =>
-        new(set.Id, set.Title.Value, set.Description.Value, set.CreatedAt, set.UpdatedAt);
+        new(set.Id.Value, set.Title.Value, set.Description.Value, set.Audit.CreatedAt, set.Audit.UpdatedAt);
 }
 
 /// <summary>
@@ -39,8 +39,8 @@ public sealed record SetResponse(
     Guid Id,
     string Title,
     string Description,
-    DateTime CreatedAt,
-    DateTime UpdatedAt,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
     int ElementCount)
 {
     /// <summary>
@@ -50,5 +50,5 @@ public sealed record SetResponse(
     /// <param name="elementCount">Число активных элементов, посчитанное отдельно.</param>
     /// <returns>Представление набора для ответа API.</returns>
     public static SetResponse From(Set set, int elementCount) =>
-        new(set.Id, set.Title.Value, set.Description.Value, set.CreatedAt, set.UpdatedAt, elementCount);
+        new(set.Id.Value, set.Title.Value, set.Description.Value, set.Audit.CreatedAt, set.Audit.UpdatedAt, elementCount);
 }

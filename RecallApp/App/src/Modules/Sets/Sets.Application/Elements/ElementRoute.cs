@@ -1,0 +1,27 @@
+namespace Sets.Application.Elements;
+
+/// <summary>
+/// Предоставляет маршруты элементов набора.
+/// </summary>
+/// <remarks>
+/// <para>Идентификатор набора всегда приходит из пути, а не из тела запроса.</para>
+/// <para>Создание и правка идут через маршрут своего типа: тело запроса описывается типом элемента.
+/// Чтение, удаление и перестановка общие для всех типов.</para>
+/// </remarks>
+public static class ElementRoute
+{
+    /// <summary>Группа маршрутов элементов набора.</summary>
+    public const string Group = "/api/sets/{setId:guid}/elements";
+
+    /// <summary>Сегмент маршрута флеш-карточек.</summary>
+    public const string Flashcards = "flashcards";
+
+    /// <summary>Сегмент маршрута элементов "ввод текстового ответа".</summary>
+    public const string TextInputs = "text-inputs";
+
+    /// <summary>Маршрут элемента по идентификатору.</summary>
+    public const string ById = "{elementId:guid}";
+
+    /// <summary>Маршрут перестановки элемента.</summary>
+    public const string Move = "{elementId:guid}/move";
+}

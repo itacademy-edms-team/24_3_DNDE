@@ -1,4 +1,5 @@
 using Common.Application.Pagination;
+using Sets.Domain;
 
 namespace Sets.Application.Sets;
 
@@ -10,7 +11,9 @@ namespace Sets.Application.Sets;
 /// Идентификатор нужен как tie-breaker для наборов, созданных в одну микросекунду.
 /// Клиент получает курсор непрозрачно и не занимается его разбором.
 /// </remarks>
-public sealed record SetCursor(DateTime CreatedAt, Guid Id)
+/// <param name="CreatedAt">Момент создания курсора в UTC.</param>
+/// <param name="Id">Идентификатор набора, по которому работает курсор.</param>
+public sealed record SetCursor(DateTimeOffset CreatedAt, SetId Id)
 {
     /// <summary>
     /// Кодирует курсор в непрозрачную строку для клиента.
@@ -37,7 +40,7 @@ public sealed record SetCursor(DateTime CreatedAt, Guid Id)
     }
 
     private bool IsValid =>
-        Id != Guid.Empty
+        !Id.IsEmpty
         && CreatedAt != default
-        && CreatedAt.Kind == DateTimeKind.Utc;
+        && CreatedAt.Offset == TimeSpan.Zero;
 }

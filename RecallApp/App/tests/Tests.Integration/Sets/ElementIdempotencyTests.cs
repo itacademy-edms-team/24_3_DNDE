@@ -16,154 +16,117 @@ public sealed class ElementIdempotencyTests
     public ElementIdempotencyTests(AppFactory factory) => _factory = factory;
 
     [Fact]
-    public async Task CreateElement_WithoutKey_Returns400WithKeyRequiredCode()
+    public async Task CreateFlashcard_WithoutKey_Returns400WithKeyRequiredCode()
     {
-        using var client = CreateClientForNewUser();
-        var setId = await CreateSetAsync(client);
+        using var client = _factory.CreateUserClient();
+        var setId = Guid.NewGuid();
 
         var response = await client.PostAsJsonAsync(
-            ElementsUrl(setId),
-            new { type = "flashcard", payload = new { term = "a", definition = "b" } });
+            SetsApi.FlashcardsUrl(setId),
+            new { term = "a", definition = "b" });
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await ReadProblemAsync(response);
-        Assert.Equal("Idempotency.KeyRequired", problem.GetProperty("title").GetString());
+        await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Idempotency.KeyRequired", "header.Idempotency-Key");
     }
 
     [DatabaseFact]
-    public async Task CreateElement_SameKeyAndBodyTwice_CreatesSingleElementAndReplaysResponse()
+    public async Task CreateFlashcard_SameKeyAndBodyTwice_CreatesSingleElementAndReplaysResponse()
     {
-        using var client = CreateClientForNewUser();
-        var setId = await CreateSetAsync(client);
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
         var key = Guid.NewGuid().ToString();
-        var body = new { type = "flashcard", payload = new { term = "Повтор", definition = "тело" } };
+        const string body = """{"term":"Повтор","definition":"тело"}""";
 
-        var first = await PostElementAsync(client, setId, key, body);
-        var second = await PostElementAsync(client, setId, key, body);
+        var first = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, body);
+        var second = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, body);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var firstId = SetsApi.IdOf(await first.Content.ReadFromJsonAsync<JsonElement>());
+        Assert.Equal(firstId, SetsApi.IdOf(await second.Content.ReadFromJsonAsync<JsonElement>()));
 
-        var firstId = await ReadElementIdAsync(first);
-        Assert.Equal(firstId, await ReadElementIdAsync(second));
+        var item = Assert.Single((await SetsApi.ReadPageAsync(client, setId)).Items);
+        Assert.Equal(firstId, SetsApi.IdOf(item));
+    }
 
-        var items = await ReadElementsAsync(client, setId);
-        Assert.Single(items);
-        Assert.Equal(firstId, items[0].GetProperty("id").GetGuid());
+    /// <summary>Тот же конвейер работает и для второго типа: повтор возвращает элемент своего типа.</summary>
+    [DatabaseFact]
+    public async Task CreateTextInput_SameKeyAndBodyTwice_ReplaysTextInputResponse()
+    {
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
+        var key = Guid.NewGuid().ToString();
+        const string body = """{"question":"Повтор","acceptedAnswers":["а"]}""";
+
+        var first = await PostAsync(client, SetsApi.TextInputsUrl(setId), key, body);
+        var second = await PostAsync(client, SetsApi.TextInputsUrl(setId), key, body);
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var replayed = await second.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(SetsApi.TextInputType, replayed.GetProperty("type").GetString());
+        Assert.Equal("Повтор", replayed.GetProperty("payload").GetProperty("question").GetString());
+        Assert.Single((await SetsApi.ReadPageAsync(client, setId)).Items);
     }
 
     [DatabaseFact]
-    public async Task CreateElement_SameKeyDifferentPayload_Returns409WithKeyReusedCode()
+    public async Task CreateFlashcard_SameKeyDifferentBody_Returns409WithKeyReusedCode()
     {
-        using var client = CreateClientForNewUser();
-        var setId = await CreateSetAsync(client);
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
         var key = Guid.NewGuid().ToString();
 
-        var first = await PostElementAsync(client, setId, key, new { type = "flashcard", payload = new { term = "Первый", definition = "1" } });
-        var second = await PostElementAsync(client, setId, key, new { type = "flashcard", payload = new { term = "Другой", definition = "2" } });
+        var first = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, """{"term":"Первый","definition":"1"}""");
+        var second = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, """{"term":"Другой","definition":"2"}""");
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-
-        var problem = await ReadProblemAsync(second);
-        Assert.Equal("Idempotency.KeyReused", problem.GetProperty("title").GetString());
-
-        Assert.Single(await ReadElementsAsync(client, setId));
+        await SetsApi.AssertProblemAsync(second, HttpStatusCode.Conflict, "Idempotency.KeyReused", "header.Idempotency-Key");
+        Assert.Single((await SetsApi.ReadPageAsync(client, setId)).Items);
     }
 
     /// <summary>Неудачная попытка создания не должна сжигать ключ: следующий корректный запрос выполняется.</summary>
     [DatabaseFact]
-    public async Task CreateElement_FailedAttempt_DoesNotBurnKey()
+    public async Task CreateFlashcard_FailedAttempt_DoesNotBurnKey()
     {
-        using var client = CreateClientForNewUser();
-        var setId = await CreateSetAsync(client);
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
         var key = Guid.NewGuid().ToString();
 
         // Пустой термин: операция падает, ключ должен освободиться (откат транзакции).
-        var failed = await PostElementAsync(
-            client, setId, key, new { type = "flashcard", payload = new { term = "   ", definition = "d" } });
-        Assert.Equal(HttpStatusCode.BadRequest, failed.StatusCode);
+        var failed = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, """{"term":"   ","definition":"d"}""");
+        await SetsApi.AssertProblemAsync(failed, HttpStatusCode.BadRequest, "Element.TermRequired", "element.payload.term");
 
         // Повтор с тем же ключом, но корректным телом: 201, а не 409 KeyReused.
-        var retried = await PostElementAsync(
-            client, setId, key, new { type = "flashcard", payload = new { term = "Позиция", definition = "d" } });
+        var retried = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, """{"term":"Позиция","definition":"d"}""");
         Assert.Equal(HttpStatusCode.Created, retried.StatusCode);
 
-        Assert.Single(await ReadElementsAsync(client, setId));
+        Assert.Single((await SetsApi.ReadPageAsync(client, setId)).Items);
     }
 
     [DatabaseFact]
-    public async Task CreateElement_ParallelRequestsWithSameKey_CreateSingleElement()
+    public async Task CreateFlashcard_ParallelRequestsWithSameKey_CreateSingleElement()
     {
-        using var client = CreateClientForNewUser();
-        var setId = await CreateSetAsync(client);
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
         var key = Guid.NewGuid().ToString();
-        var body = new { type = "flashcard", payload = new { term = "Параллельный", definition = "d" } };
+        const string body = """{"term":"Параллельный","definition":"d"}""";
 
         var responses = await Task.WhenAll(
-            PostElementAsync(client, setId, key, body),
-            PostElementAsync(client, setId, key, body));
+            PostAsync(client, SetsApi.FlashcardsUrl(setId), key, body),
+            PostAsync(client, SetsApi.FlashcardsUrl(setId), key, body));
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
-
-        var ids = await Task.WhenAll(responses.Select(ReadElementIdAsync));
+        var ids = await Task.WhenAll(responses.Select(async response =>
+            SetsApi.IdOf(await response.Content.ReadFromJsonAsync<JsonElement>())));
         Assert.Single(ids.Distinct());
-        Assert.Single(await ReadElementsAsync(client, setId));
+        Assert.Single((await SetsApi.ReadPageAsync(client, setId)).Items);
     }
 
-    private HttpClient CreateClientForNewUser()
+    private static Task<HttpResponseMessage> PostAsync(HttpClient client, string url, string key, string json)
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add(AppFactory.TestAuthHeader, "true");
-        client.DefaultRequestHeaders.Add(AppFactory.TestSubHeader, Guid.NewGuid().ToString());
-        return client;
-    }
-
-    private static string ElementsUrl(Guid setId) => $"/api/sets/{setId}/elements";
-
-    private static async Task<Guid> CreateSetAsync(HttpClient client)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/api/sets")
+        var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
-            Content = JsonContent.Create(new { title = "Набор", description = (string?)null }),
-        };
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-
-        var response = await client.SendAsync(request);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var set = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return set.GetProperty("id").GetGuid();
-    }
-
-    private static Task<HttpResponseMessage> PostElementAsync(HttpClient client, Guid setId, string key, object body)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, ElementsUrl(setId))
-        {
-            Content = JsonContent.Create(body),
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
         };
         request.Headers.Add("Idempotency-Key", key);
         return client.SendAsync(request);
-    }
-
-    private static async Task<Guid> ReadElementIdAsync(HttpResponseMessage response)
-    {
-        var element = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return element.GetProperty("id").GetGuid();
-    }
-
-    private static async Task<JsonElement> ReadProblemAsync(HttpResponseMessage response)
-    {
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        return await response.Content.ReadFromJsonAsync<JsonElement>();
-    }
-
-    private static async Task<JsonElement[]> ReadElementsAsync(HttpClient client, Guid setId)
-    {
-        var response = await client.GetAsync(ElementsUrl(setId));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        var page = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return page.GetProperty("items").EnumerateArray().ToArray();
     }
 }

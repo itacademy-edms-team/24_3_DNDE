@@ -3,12 +3,13 @@ using Common.Application.Provisioning;
 using ErrorOr;
 using MediatR;
 using Sets.Application.Abstractions;
+using Sets.Domain;
 using Sets.Domain.Sets;
 
 namespace Sets.Application.Sets;
 
 /// <summary>
-/// Предоставляет команду для создания набора
+/// Создаёт пустой набор текущего пользователя.
 /// </summary>
 /// <param name="Title">Название набора; обязательно.</param>
 /// <param name="Description">Описание; <see langword="null"/> и пробельная строка
@@ -34,7 +35,15 @@ public sealed class CreateSetHandler(
     public async Task<ErrorOr<SetResponse>> Handle(CreateSetCommand command, CancellationToken cancellationToken)
     {
         if (currentUser.UserId is not { } ownerId)
-            return SetErrors.UserUnresolved;
+            return SetsDomainErrors.Set.UserUnresolved;
+
+        var title = SetTitle.Create(command.Title ?? string.Empty);
+        if (title.IsError)
+            return title.Errors;
+
+        var description = SetDescription.Create(command.Description ?? string.Empty);
+        if (description.IsError)
+            return description.Errors;
 
         // Повтор с тем же ключом и телом вернёт сохранённый ответ, с другим телом - 409 (ADR 0038, ontology §8).
         return await idempotency.ExecuteAsync<SetResponse>(
@@ -44,13 +53,17 @@ public sealed class CreateSetHandler(
             requestHash: CreateSetRequestHash.Compute(command.Title, command.Description),
             operationBody: async token =>
             {
-                var created = Set.Create(ownerId, command.Title, command.Description, clock.GetUtcNow().UtcDateTime);
+                var created = Set.Create(ownerId, title.Value, description.Value, clock.GetUtcNow());
                 if (created.IsError)
                     return created.Errors;
 
                 repository.Add(created.Value);
-                await repository.SaveChangesAsync(token);
+                var saved = await repository.SaveChangesAsync(token);
+                if (saved.IsError)
+                    return saved.Errors;
+
                 return SetResponse.From(created.Value, elementCount: 0);
-            }, cancellationToken);
+            },
+            cancellationToken);
     }
 }

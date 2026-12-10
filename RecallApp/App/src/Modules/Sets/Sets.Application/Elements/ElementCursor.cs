@@ -1,4 +1,5 @@
 using Common.Application.Pagination;
+using Sets.Domain;
 
 namespace Sets.Application.Elements;
 
@@ -13,7 +14,7 @@ namespace Sets.Application.Elements;
 /// </remarks>
 /// <param name="Position">Позиция последнего выданного элемента (строковый ранг).</param>
 /// <param name="Id">Идентификатор последнего выданного элемента.</param>
-public sealed record ElementCursor(string Position, Guid Id)
+public sealed record ElementCursor(string Position, ElementId Id)
 {
     /// <summary>
     /// Кодирует курсор в непрозрачную строку.
@@ -36,5 +37,5 @@ public sealed record ElementCursor(string Position, Guid Id)
         return decoded.IsValid ? decoded : null;
     }
 
-    private bool IsValid => !string.IsNullOrWhiteSpace(Position) && Id != Guid.Empty;
+    private bool IsValid => !string.IsNullOrWhiteSpace(Position) && !Id.IsEmpty;
 }
