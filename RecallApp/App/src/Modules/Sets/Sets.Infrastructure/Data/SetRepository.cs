@@ -34,10 +34,10 @@ internal sealed class SetRepository(SetsDbContext db) : ISetRepository
             // Курсорная пагинация (ADR 0039): сравнение кортежа ключей, а не смещение.
             // EF.Functions.LessThan транслируется Npgsql-провайдером в row comparison
             // (created_at, id) < (@cursor_created_at, @cursor_id) - по нему работает индекс
-            // (owner_id, created_at DESC, id DESC). Идентификатор как обычное поле сравнивать нельзя
-            // (нет операторов <), поэтому сравнивается кортеж целиком.
+            // (owner_id, created_at DESC, id DESC).
+            // Курсор уже проверен при разборе (SetCursor.TryDecode) - значения безопасны.
             var cursorCreatedAt = after.CreatedAt;
-            var cursorId = after.Id;
+            var cursorId = SetId.Create(after.Id).Value;
 
             query = query.Where(set => EF.Functions.LessThan(
                 ValueTuple.Create(set.Audit.CreatedAt, set.Id),

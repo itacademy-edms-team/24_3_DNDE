@@ -12,8 +12,8 @@ namespace Sets.Application.Sets;
 /// Клиент получает курсор непрозрачно и не занимается его разбором.
 /// </remarks>
 /// <param name="CreatedAt">Момент создания курсора в UTC.</param>
-/// <param name="Id">Идентификатор набора, по которому работает курсор.</param>
-public sealed record SetCursor(DateTimeOffset CreatedAt, SetId Id)
+/// <param name="Id">Идентификатор набора, по которому работает курсор; в курсоре хранится как <see cref="Guid"/>.</param>
+public sealed record SetCursor(DateTimeOffset CreatedAt, Guid Id)
 {
     /// <summary>
     /// Кодирует курсор в непрозрачную строку для клиента.
@@ -26,7 +26,7 @@ public sealed record SetCursor(DateTimeOffset CreatedAt, SetId Id)
     /// </summary>
     /// <param name="cursor">Непрозрачная строка от клиента.</param>
     /// <returns>Курсор или <see langword="null"/>, если строка повреждена, обязательные поля
-    /// отсутствуют или время в ней без метки UTC.</returns>
+    /// отсутствуют или время в ней не в UTC (смещение не <c>+00:00</c>).</returns>
     /// <remarks>
     /// Возвращается <see langword="null"/>, а не пустая страница:
     /// чтобы отличить отсутствие данных от испорченного курсора.
@@ -40,7 +40,7 @@ public sealed record SetCursor(DateTimeOffset CreatedAt, SetId Id)
     }
 
     private bool IsValid =>
-        !Id.IsEmpty
+        Id != Guid.Empty
         && CreatedAt != default
         && CreatedAt.Offset == TimeSpan.Zero;
 }

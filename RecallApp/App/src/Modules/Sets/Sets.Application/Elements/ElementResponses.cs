@@ -8,17 +8,35 @@ namespace Sets.Application.Elements;
 /// Представляет элемент набора в ответе API.
 /// </summary>
 /// <remarks>
-/// <para>Тип передаётся стабильной строкой в поле <c>type</c>; состав <c>payload</c> определяется типом.</para>
-/// <para>Новый тип элемента - новая запись-наследник и новая ветка в <see cref="From"/>.</para>
+/// <para>Тип передаётся стабильной строкой в свойстве <see cref="Type"/>; состав <c>payload</c> определяется типом.
+/// Свойство сериализуется и при записи как базовый тип, и при записи своим типом (так отвечает minimal API),
+/// а чтение как базовый тип идёт через <see cref="ElementResponseJsonConverter"/>: он не зависит
+/// от позиции поля, поэтому ответ восстанавливается из хранилища идемпотентности (<c>jsonb</c>).</para>
+/// <para>Новый тип элемента - новая запись-наследник, ветка в <see cref="From"/> и в конвертере.</para>
 /// </remarks>
-/// <param name="Id">Идентификатор элемента.</param>
-/// <param name="CreatedAt">Момент создания в UTC.</param>
-/// <param name="UpdatedAt">Момент последнего изменения в UTC.</param>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(FlashcardResponse), ElementTypes.Flashcard)]
-[JsonDerivedType(typeof(TextInputResponse), ElementTypes.TextInput)]
-public abstract record ElementResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+[JsonConverter(typeof(ElementResponseJsonConverter))]
+public abstract record ElementResponse
 {
+    /// <summary>
+    /// Стабильное имя типа элемента - дискриминатор ответа.
+    /// </summary>
+    public abstract string Type { get; }
+
+    /// <summary>
+    /// Идентификатор элемента.
+    /// </summary>
+    public Guid Id { get; init; }
+
+    /// <summary>
+    /// Момент создания в UTC.
+    /// </summary>
+    public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>
+    /// Момент последнего изменения в UTC.
+    /// </summary>
+    public DateTimeOffset UpdatedAt { get; init; }
+
     /// <summary>
     /// Создаёт представление элемента для ответа API.
     /// </summary>
@@ -41,41 +59,61 @@ public abstract record ElementResponse(Guid Id, DateTimeOffset CreatedAt, DateTi
 /// <summary>
 /// Представляет содержимое флеш-карточки в ответе API.
 /// </summary>
-/// <param name="Term">Термин.</param>
-/// <param name="Definition">Определение.</param>
-/// <param name="FrontImageId">Идентификатор изображения лицевой стороны; <see langword="null"/> - без изображения.</param>
-/// <param name="BackImageId">Идентификатор изображения оборотной стороны; <see langword="null"/> - без изображения.</param>
-public sealed record FlashcardPayloadResponse(
-    string Term,
-    string Definition,
-    Guid? FrontImageId,
-    Guid? BackImageId)
+public sealed record FlashcardPayloadResponse
 {
+    /// <summary>
+    /// Термин.
+    /// </summary>
+    public string Term { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Определение.
+    /// </summary>
+    public string Definition { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Идентификатор изображения лицевой стороны; <see langword="null"/> - без изображения.
+    /// </summary>
+    public Guid? FrontImageId { get; init; }
+
+    /// <summary>
+    /// Идентификатор изображения оборотной стороны; <see langword="null"/> - без изображения.
+    /// </summary>
+    public Guid? BackImageId { get; init; }
+
     /// <summary>
     /// Создаёт представление содержимого по доменному значению.
     /// </summary>
     /// <param name="payload">Содержимое карточки.</param>
     /// <returns>Представление содержимого.</returns>
-    public static FlashcardPayloadResponse From(FlashcardPayload payload) =>
-        new(payload.Term.Value, payload.Definition.Value, payload.FrontImageId, payload.BackImageId);
+    public static FlashcardPayloadResponse From(FlashcardPayload payload) => new()
+    {
+        Term = payload.Term.Value,
+        Definition = payload.Definition.Value,
+        FrontImageId = payload.FrontImageId,
+        BackImageId = payload.BackImageId,
+    };
 }
 
 /// <summary>
 /// Представляет флеш-карточку в ответе API.
 /// </summary>
-/// <param name="Id">Идентификатор элемента.</param>
-/// <param name="Payload">Содержимое карточки.</param>
-/// <param name="Images">Карта «сторона -> варианты»; <see langword="null"/>, если изображений нет
-/// или ссылки не запрашивались вместе с элементом.</param>
-/// <param name="CreatedAt">Момент создания в UTC.</param>
-/// <param name="UpdatedAt">Момент последнего изменения в UTC.</param>
-public sealed record FlashcardResponse(
-    Guid Id,
-    FlashcardPayloadResponse Payload,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, MediaImageLink>>? Images,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt) : ElementResponse(Id, CreatedAt, UpdatedAt)
+public sealed record FlashcardResponse : ElementResponse
 {
+    /// <inheritdoc />
+    public override string Type => ElementTypes.Flashcard;
+
+    /// <summary>
+    /// Содержимое карточки.
+    /// </summary>
+    public FlashcardPayloadResponse Payload { get; init; } = null!;
+
+    /// <summary>
+    /// Карта «сторона -> варианты»; <see langword="null"/>, если изображений нет
+    /// или ссылки не запрашивались вместе с элементом.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, MediaImageLink>>? Images { get; init; }
+
     /// <summary>
     /// Создаёт представление карточки для ответа API.
     /// </summary>
@@ -84,12 +122,14 @@ public sealed record FlashcardResponse(
     /// <returns>Представление карточки.</returns>
     public static FlashcardResponse From(
         FlashcardElement card,
-        IReadOnlyDictionary<Guid, MediaFileLinks>? links = null) => new(
-        card.Id.Value,
-        FlashcardPayloadResponse.From(card.Payload),
-        BuildImages(card.Payload, links),
-        card.Audit.CreatedAt,
-        card.Audit.UpdatedAt);
+        IReadOnlyDictionary<Guid, MediaFileLinks>? links = null) => new()
+    {
+        Id = card.Id.Value,
+        Payload = FlashcardPayloadResponse.From(card.Payload),
+        Images = BuildImages(card.Payload, links),
+        CreatedAt = card.Audit.CreatedAt,
+        UpdatedAt = card.Audit.UpdatedAt,
+    };
 
     /// <summary>
     /// Собирает карту «сторона -> варианты». Если нет ссылок, то нет и поля, чтобы клиент отличал
@@ -124,49 +164,62 @@ public sealed record FlashcardResponse(
 /// <summary>
 /// Представляет содержимое элемента "ввод текстового ответа" в ответе API.
 /// </summary>
-/// <param name="Question">Вопрос.</param>
-/// <param name="AcceptedAnswers">Эталоны.</param>
-/// <param name="MatchingRule">Имя правила сверки.</param>
 /// <remarks>
 /// Эталоны получает только владелец набора: в прохождении сервер сверяет ответ сам.
 /// </remarks>
-public sealed record TextInputPayloadResponse(
-    string Question,
-    IReadOnlyList<string> AcceptedAnswers,
-    string MatchingRule)
+public sealed record TextInputPayloadResponse
 {
+    /// <summary>
+    /// Вопрос.
+    /// </summary>
+    public string Question { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Эталоны.
+    /// </summary>
+    public IReadOnlyList<string> AcceptedAnswers { get; init; } = [];
+
+    /// <summary>
+    /// Имя правила сверки.
+    /// </summary>
+    public string MatchingRule { get; init; } = string.Empty;
+
     /// <summary>
     /// Создаёт представление содержимого по доменному значению.
     /// </summary>
     /// <param name="payload">Содержимое элемента.</param>
     /// <returns>Представление содержимого.</returns>
-    public static TextInputPayloadResponse From(TextInputPayload payload) => new(
-        payload.Question.Value,
-        payload.AcceptedAnswers.Select(answer => answer.Value).ToArray(),
-        payload.MatchingRule.ToContractValue());
+    public static TextInputPayloadResponse From(TextInputPayload payload) => new()
+    {
+        Question = payload.Question.Value,
+        AcceptedAnswers = payload.AcceptedAnswers.Select(answer => answer.Value).ToArray(),
+        MatchingRule = payload.MatchingRule.ToContractValue(),
+    };
 }
 
 /// <summary>
 /// Представляет элемент "ввод текстового ответа" в ответе API.
 /// </summary>
-/// <param name="Id">Идентификатор элемента.</param>
-/// <param name="Payload">Содержимое элемента.</param>
-/// <param name="CreatedAt">Момент создания.</param>
-/// <param name="UpdatedAt">Момент последнего изменения.</param>
-public sealed record TextInputResponse(
-    Guid Id,
-    TextInputPayloadResponse Payload,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt) : ElementResponse(Id, CreatedAt, UpdatedAt)
+public sealed record TextInputResponse : ElementResponse
 {
+    /// <inheritdoc />
+    public override string Type => ElementTypes.TextInput;
+
+    /// <summary>
+    /// Содержимое элемента.
+    /// </summary>
+    public TextInputPayloadResponse Payload { get; init; } = null!;
+
     /// <summary>
     /// Создаёт представление элемента для ответа API.
     /// </summary>
     /// <param name="textInput">Доменный элемент.</param>
     /// <returns>Представление элемента.</returns>
-    public static TextInputResponse From(TextInputElement textInput) => new(
-        textInput.Id.Value,
-        TextInputPayloadResponse.From(textInput.Payload),
-        textInput.Audit.CreatedAt,
-        textInput.Audit.UpdatedAt);
+    public static TextInputResponse From(TextInputElement textInput) => new()
+    {
+        Id = textInput.Id.Value,
+        Payload = TextInputPayloadResponse.From(textInput.Payload),
+        CreatedAt = textInput.Audit.CreatedAt,
+        UpdatedAt = textInput.Audit.UpdatedAt,
+    };
 }

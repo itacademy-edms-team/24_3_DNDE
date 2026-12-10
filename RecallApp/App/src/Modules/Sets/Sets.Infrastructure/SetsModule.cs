@@ -184,7 +184,7 @@ public static class SetsModule
 
             return result.IsError
                 ? result.Errors.ToProblem()
-                : Results.Created($"{ElementRoute.Group}/{setId}/{result.Value.Id}", result.Value);
+                : Results.Created($"/api/sets/{setId}/elements/{result.Value.Id}", result.Value);
         }).AddEndpointFilter<IdempotencyKeyFilter>();
 
         group.MapPost($"/{ElementRoute.TextInputs}", async (
@@ -211,7 +211,7 @@ public static class SetsModule
 
             return result.IsError
                 ? result.Errors.ToProblem()
-                : Results.Created($"{ElementRoute.Group}/{setId}/{result.Value.Id}", result.Value);
+                : Results.Created($"/api/sets/{setId}/elements/{result.Value.Id}", result.Value);
         }).AddEndpointFilter<IdempotencyKeyFilter>();
 
         group.MapPut($"/{ElementRoute.Flashcards}/{{elementId:guid}}", async (

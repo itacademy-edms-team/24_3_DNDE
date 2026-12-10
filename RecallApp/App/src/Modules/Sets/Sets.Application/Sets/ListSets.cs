@@ -48,7 +48,7 @@ public sealed class ListSetsHandler(ISetRepository repository, ICurrentUser curr
 
         var hasMore = rows.Count > pageSize;
         var items = hasMore ? rows.Take(pageSize).ToList() : rows;
-        var nextCursor = hasMore ? new SetCursor(items[^1].Audit.CreatedAt, items[^1].Id).Encode() : null;
+        var nextCursor = hasMore ? new SetCursor(items[^1].Audit.CreatedAt, items[^1].Id.Value).Encode() : null;
 
         return new KeysetPage<SetSummaryResponse>(items.Select(SetSummaryResponse.From).ToList(), nextCursor);
     }

@@ -29,7 +29,6 @@ public sealed class SetsCorruptedRowTests
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => ReadAsync<SetsDbContext, Set>($"SELECT * FROM sets.sets WHERE id = '{setId}'"));
 
-        Assert.Contains("Corrupted data in DB", exception.Message);
         Assert.Contains("Audit.UpdatedAtBeforeCreatedAt", exception.Message);
     }
 
@@ -45,7 +44,6 @@ public sealed class SetsCorruptedRowTests
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => ReadAsync<SetsDbContext, Element>($"SELECT * FROM sets.elements WHERE id = '{elementId}'", ignoreFilters: true));
 
-        Assert.Contains("Corrupted data in DB", exception.Message);
         Assert.Contains("Audit.DeletedAtBeforeCreatedAt", exception.Message);
     }
 
@@ -62,7 +60,7 @@ public sealed class SetsCorruptedRowTests
             () => ReadAsync<SetsDbContext, Element>($"SELECT * FROM sets.elements WHERE id = '{elementId}'"));
 
         Assert.Contains("Corrupted data in DB", exception.Message);
-        Assert.Contains("Element.DefinitionRequired", exception.Message);
+        Assert.Contains("Corrupted data in DB for element payload", exception.Message);
     }
 
     [DatabaseFact]

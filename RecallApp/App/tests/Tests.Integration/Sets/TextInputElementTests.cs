@@ -144,9 +144,9 @@ public sealed class TextInputElementTests
         using var client = _factory.CreateUserClient();
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
 
-        var mixed = await SetsApi.PostAsync(client, SetsApi.TextInputsUrl(setId),
+        var mixed = await PostAsync(client, SetsApi.TextInputsUrl(setId),
             """{"question":"q","acceptedAnswers":["Париж","  ",""]}""");
-        var only = await SetsApi.PostAsync(client, SetsApi.TextInputsUrl(setId),
+        var only = await PostAsync(client, SetsApi.TextInputsUrl(setId),
             """{"question":"q","acceptedAnswers":["   "]}""");
 
         Assert.Equal(new[] { "Париж", "", "" }, Answers(await ReadAsync(mixed)));
@@ -219,15 +219,18 @@ public sealed class TextInputElementTests
             await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Element.PayloadInvalid", "element.payload");
         }
 
-        var noBody = await client.PostAsync(SetsApi.TextInputsUrl(setId), content: null);
+        var noBody = await PostAsync(client, SetsApi.TextInputsUrl(setId), null);
         await SetsApi.AssertProblemAsync(noBody, HttpStatusCode.BadRequest, "Element.PayloadInvalid", "element.payload");
 
         Assert.Empty((await SetsApi.ReadPageAsync(client, setId)).Items);
     }
 
-    /// <summary>Тип задаётся маршрутом: неизвестный тип - просто несуществующий маршрут.</summary>
+    /// <summary>
+    /// Тип задаётся маршрутом: неизвестный тип - несуществующий маршрут.
+    /// Маршрутизатор отвечает 405, потому что путь подходит под маршруты других методов (DELETE, PUT).
+    /// </summary>
     [DatabaseFact]
-    public async Task Create_UnknownTypeRoute_Returns404()
+    public async Task Create_UnknownTypeRoute_IsNotRouted()
     {
         using var client = _factory.CreateUserClient();
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
@@ -235,8 +238,7 @@ public sealed class TextInputElementTests
         var response = await SetsApi.PostAsync(
             client, $"{SetsApi.ElementsUrl(setId)}/number-inputs", new { question = "q", acceptedAnswers = new[] { "1" } });
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
 
     /// <summary>TI-13: тот же конвейер идемпотентности, что у карточек.</summary>

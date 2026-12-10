@@ -14,7 +14,7 @@ namespace Sets.Application.Elements;
 /// </remarks>
 /// <param name="Position">Позиция последнего выданного элемента (строковый ранг).</param>
 /// <param name="Id">Идентификатор последнего выданного элемента.</param>
-public sealed record ElementCursor(string Position, ElementId Id)
+public sealed record ElementCursor(string Position, Guid Id)
 {
     /// <summary>
     /// Кодирует курсор в непрозрачную строку.
@@ -37,5 +37,5 @@ public sealed record ElementCursor(string Position, ElementId Id)
         return decoded.IsValid ? decoded : null;
     }
 
-    private bool IsValid => !string.IsNullOrWhiteSpace(Position) && !Id.IsEmpty;
+    private bool IsValid => !string.IsNullOrWhiteSpace(Position) && Id != Guid.Empty;
 }

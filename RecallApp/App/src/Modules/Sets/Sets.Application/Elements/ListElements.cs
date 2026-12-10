@@ -62,7 +62,7 @@ public sealed class ListElementsHandler(
 
         var hasMore = rows.Count > pageSize;
         var items = hasMore ? rows.Take(pageSize).ToList() : rows;
-        var nextCursor = hasMore ? new ElementCursor(items[^1].Position.Value, items[^1].Id).Encode() : null;
+        var nextCursor = hasMore ? new ElementCursor(items[^1].Position.Value, items[^1].Id.Value).Encode() : null;
 
         // Ссылки на изображения подписываются пачкой: один вызов на страницу, не на элемент.
         var imageIds = items

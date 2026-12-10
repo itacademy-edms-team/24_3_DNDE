@@ -35,13 +35,18 @@ internal sealed class ElementRepository(SetsDbContext context) : IElementReposit
         if (after is not null)
         {
             // Ранг хранится строкой: keyset идёт по (position, id) в лексикографическом порядке
-            // (коллация "C" на столбце). string.Compare Npgsql транслирует в сравнение строк.
-            var cursorPosition = after.Position;
-            var cursorId = after.Id;
+            // (коллация "C" на столбце position).
+            // Сравнение кортежа транслируется в row comparison;
+            // конвертеры значений применяются к типизированным значениям, поэтому доступ
+            // к Value у структур в выражении не используется.
+            // Курсор уже проверен при разборе (ElementCursor.TryDecode) - значения безопасны.
+            var cursorPosition = Position.Create(after.Position).Value;
+            var cursorId = ElementId.Create(after.Id).Value;
 
             query = query.Where(element =>
-                string.Compare(element.Position.Value, cursorPosition) > 0
-                || (string.Compare(element.Position.Value, cursorPosition) == 0 && element.Id.Value > cursorId.Value));
+                EF.Functions.GreaterThan(
+                    ValueTuple.Create(element.Position, element.Id),
+                    ValueTuple.Create(cursorPosition, cursorId)));
         }
 
         return await query

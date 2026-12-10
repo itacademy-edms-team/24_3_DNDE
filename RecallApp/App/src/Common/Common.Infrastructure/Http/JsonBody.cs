@@ -30,6 +30,11 @@ public static class JsonBody
     {
         try
         {
+            // Тело без JSON-типа содержимого ReadFromJsonAsync не читает (InvalidOperationException):
+            // такой запрос тоже считается нечитаемым.
+            if (!http.Request.HasJsonContentType())
+                return invalidError;
+
             var request = await http.Request.ReadFromJsonAsync<TRequest>(cancellationToken: cancellationToken);
             return request is null ? invalidError : request;
         }

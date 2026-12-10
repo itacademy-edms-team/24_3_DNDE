@@ -354,12 +354,12 @@ public sealed class SetsEndpointsTests
     }
 
     [DatabaseFact]
-    public async Task ListSets_CursorWithoutUtcMark_Returns400WithCursorCode()
+    public async Task ListSets_CursorWithNonUtcOffset_Returns400WithCursorCode()
     {
         using var client = CreateClientForNewUser();
 
-        // Время без UTC-метки: ToUniversalTime сдвинул бы его по часовому поясу сервера.
-        var cursor = ToBase64Url($$"""{"CreatedAt":"2026-01-01T00:00:00","Id":"{{Guid.NewGuid()}}"}""");
+        // Время со смещением от UTC: сервер хранит и сравнивает только UTC, такой курсор не его.
+        var cursor = ToBase64Url($$"""{"CreatedAt":"2026-01-01T00:00:00+05:00","Id":"{{Guid.NewGuid()}}"}""");
 
         var response = await client.GetAsync($"/api/sets?cursor={Uri.EscapeDataString(cursor)}");
 
