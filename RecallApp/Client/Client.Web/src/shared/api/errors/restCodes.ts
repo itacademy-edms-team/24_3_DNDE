@@ -38,9 +38,7 @@ export const restCodeMessages: Record<string, string> = {
   "Set.PayloadInvalid": "Неверный формат запроса.",
   // Домен Sets — элементы
   "Element.NotFound": "Элемент не найден.",
-  "Element.TermRequired": "Укажите термин.",
   "Element.TermTooLong": "Термин слишком длинный.",
-  "Element.DefinitionRequired": "Укажите определение.",
   "Element.DefinitionTooLong": "Определение слишком длинное.",
   "Element.PayloadInvalid": "Неверный формат содержимого элемента.",
   "Element.TypeMismatch":

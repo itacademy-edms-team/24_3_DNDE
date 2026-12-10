@@ -36,27 +36,21 @@ interface SavedCardState {
 }
 
 /**
- * Карточка в редакторе - размеченное объединение по `type`.
- * Черновик есть только у флеш-карточки (уходит на сервер, когда оба поля заполнены).
+ * Карточка в редакторе - размеченное объединение по `type`. Каждая карточка уже есть на сервере:
+ * элемент любого типа создаётся заглушкой и дальше правится автосохранением.
  * Новый тип = добавить вариант сюда + ветку в dispatch ниже + модуль полей типа.
  */
 export type EditorCard =
   | ({
       id: string;
-      isDraft: false;
       type: "flashcard";
       payload: FlashcardDraft;
     } & SavedCardState)
-  | { id: string; isDraft: true; type: "flashcard"; payload: FlashcardDraft }
   | ({
       id: string;
-      isDraft: false;
       type: "TextInput";
       payload: TextInputDraft;
     } & SavedCardState);
-
-/** Элемент, который уже есть на сервере. */
-export type SavedEditorCard = Extract<EditorCard, { isDraft: false }>;
 
 /** Действия по конфликту версий; обе кнопки блокируются, пока одна из них выполняется. */
 export interface ElementConflictActions {
@@ -103,13 +97,10 @@ export function ElementCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({
-    id: card.id,
-    disabled: card.isDraft,
-  });
+  } = useSortable({ id: card.id });
 
-  const canUp = index > 0 && !card.isDraft;
-  const canDown = index < total - 1 && !card.isDraft;
+  const canUp = index > 0;
+  const canDown = index < total - 1;
 
   return (
     <Card
@@ -134,7 +125,7 @@ export function ElementCard({
           title="Перетащите, чтобы изменить порядок"
           c="dimmed"
           style={{
-            cursor: card.isDraft ? "default" : "grab",
+            cursor: "grab",
             display: "flex",
             padding: 4,
             // Без touch-action браузер перехватывает жест под скролл - DnD на таче не стартует.

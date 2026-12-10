@@ -22,6 +22,7 @@ import {
   useMediaLink,
   useMediaLinks,
 } from "@/features/media/api/useMediaLinks";
+import { flashcard } from "@/features/sets/ui/flashcard";
 import { textInput } from "@/features/sets/ui/textInput";
 import type { Element } from "@/features/sets/model/types";
 
@@ -54,8 +55,8 @@ function elementFaces(element: Element): ElementFaces {
   switch (element.type) {
     case "flashcard":
       return {
-        front: element.payload.term,
-        back: element.payload.definition,
+        front: flashcard.faceText(element.payload.term),
+        back: flashcard.disclosureText(element.payload.definition),
         frontMediaId: element.payload.frontImageId ?? undefined,
         backMediaId: element.payload.backImageId ?? undefined,
       };

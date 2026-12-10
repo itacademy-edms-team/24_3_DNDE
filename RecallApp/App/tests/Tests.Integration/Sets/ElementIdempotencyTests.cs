@@ -90,9 +90,11 @@ public sealed class ElementIdempotencyTests
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
         var key = Guid.NewGuid().ToString();
 
-        // Пустой термин: операция падает, ключ должен освободиться (откат транзакции).
-        var failed = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, """{"term":"   ","definition":"d"}""");
-        await SetsApi.AssertProblemAsync(failed, HttpStatusCode.BadRequest, "Element.TermRequired", "element.payload.term");
+        // Термин длиннее лимита: операция падает, ключ должен освободиться (откат транзакции).
+        var failed = await PostAsync(
+            client, SetsApi.FlashcardsUrl(setId), key,
+            JsonSerializer.Serialize(new { term = new string('я', 501), definition = "d" }));
+        await SetsApi.AssertProblemAsync(failed, HttpStatusCode.BadRequest, "Element.TermTooLong", "element.payload.term");
 
         // Повтор с тем же ключом, но корректным телом: 201, а не 409 KeyReused.
         var retried = await PostAsync(client, SetsApi.FlashcardsUrl(setId), key, """{"term":"Позиция","definition":"d"}""");

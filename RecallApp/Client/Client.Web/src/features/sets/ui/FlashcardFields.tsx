@@ -4,7 +4,11 @@ import {
   MediaImageSlot,
   type MediaSlotImage,
 } from "@/features/media/ui/MediaImageSlot";
-import type { FlashcardDraft } from "./flashcard";
+import {
+  EMPTY_DEFINITION_PLACEHOLDER,
+  EMPTY_TERM_PLACEHOLDER,
+  type FlashcardDraft,
+} from "./flashcard";
 
 /** Поля флеш-карточки: лицевая (картинка + термин) / оборотная (картинка + определение). */
 export function FlashcardFields({
@@ -27,7 +31,7 @@ export function FlashcardFields({
         label="Лицевая сторона"
       />
       <TextInput
-        placeholder="Термин"
+        placeholder={EMPTY_TERM_PLACEHOLDER}
         value={draft.term}
         onChange={(event) =>
           onChange({ ...draft, term: event.currentTarget.value })
@@ -49,7 +53,7 @@ export function FlashcardFields({
         label="Оборотная сторона"
       />
       <Textarea
-        placeholder="Определение"
+        placeholder={EMPTY_DEFINITION_PLACEHOLDER}
         value={draft.definition}
         onChange={(event) =>
           onChange({ ...draft, definition: event.currentTarget.value })

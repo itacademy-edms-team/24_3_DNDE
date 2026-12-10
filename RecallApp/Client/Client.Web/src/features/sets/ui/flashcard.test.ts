@@ -45,4 +45,20 @@ describe("flashcard", () => {
 
     expect(draft.frontImage).toBeNull();
   });
+
+  it("creates the stub with empty texts and no images", () => {
+    expect(flashcard.stubPayload()).toEqual({
+      term: "",
+      definition: "",
+      frontImageId: null,
+      backImageId: null,
+    });
+  });
+
+  it("replaces empty texts with fallback texts in the preview", () => {
+    expect(flashcard.faceText("кот")).toBe("кот");
+    expect(flashcard.faceText("   ")).toBe("Термин не задан");
+    expect(flashcard.disclosureText("cat")).toBe("cat");
+    expect(flashcard.disclosureText("")).toBe("Определение не задано");
+  });
 });

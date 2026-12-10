@@ -44,11 +44,7 @@ import {
 } from "@/features/sets/api/useElementMutations";
 import { listAllElements } from "@/features/sets/api/elements";
 import { elementsKeys } from "@/features/sets/api/elementsKeys";
-import {
-  ElementCard,
-  type EditorCard,
-  type SavedEditorCard,
-} from "@/features/sets/ui/ElementCard";
+import { ElementCard, type EditorCard } from "@/features/sets/ui/ElementCard";
 import { AddElementModal } from "@/features/sets/ui/AddElementModal";
 import { flashcard } from "@/features/sets/ui/flashcard";
 import { textInput } from "@/features/sets/ui/textInput";
@@ -71,7 +67,6 @@ function toEditorCard(element: Element): EditorCard {
     case "flashcard":
       return {
         id: element.id,
-        isDraft: false,
         type: "flashcard",
         payload: flashcard.toDraft(element.payload, element.images),
         updatedAt: element.updatedAt,
@@ -79,7 +74,6 @@ function toEditorCard(element: Element): EditorCard {
     case "TextInput":
       return {
         id: element.id,
-        isDraft: false,
         type: "TextInput",
         payload: textInput.toDraft(element.payload),
         updatedAt: element.updatedAt,
@@ -87,8 +81,8 @@ function toEditorCard(element: Element): EditorCard {
   }
 }
 
-/** Содержимое карточки как тело создания: тип + payload своего типа. */
-function toCreateInput(card: EditorCard): CreateElementInput {
+/** Содержимое карточки как тело изменения: тип + payload своего типа. */
+function toContentInput(card: EditorCard): CreateElementInput {
   switch (card.type) {
     case "flashcard":
       return {
@@ -103,12 +97,13 @@ function toCreateInput(card: EditorCard): CreateElementInput {
   }
 }
 
-function isComplete(card: EditorCard): boolean {
-  switch (card.type) {
+/** Тело создания: элемент любого типа создаётся заглушкой с пустыми значениями. */
+function toStubInput(type: ElementType): CreateElementInput {
+  switch (type) {
     case "flashcard":
-      return flashcard.isComplete(card.payload);
+      return { type, payload: flashcard.stubPayload() };
     case "TextInput":
-      return textInput.isComplete(card.payload);
+      return { type, payload: textInput.stubPayload() };
   }
 }
 
@@ -212,8 +207,6 @@ function EditorBoard({
   // Последнее содержимое, отправленное на сервер по элементу. То же самое повторно не шлём:
   // иначе каждый blur поля карточки даёт новый запрос, а с ним - повторный тост об ошибке.
   const lastSent = useRef(new Map<string, string>());
-  const creatingDrafts = useRef(new Set<string>());
-  const draftCounter = useRef(0);
 
   const sensors = useSensors(
     // distance 8: drag стартует после сдвига на 8px - клики/скролл не перехватываются.
@@ -241,7 +234,7 @@ function EditorBoard({
     for (const element of initialElements) {
       lastSent.current.set(
         element.id,
-        JSON.stringify(toCreateInput(toEditorCard(element)).payload),
+        JSON.stringify(toContentInput(toEditorCard(element)).payload),
       );
     }
     // Массив приходит один раз: доска смонтирована по key=setId.
@@ -259,9 +252,9 @@ function EditorBoard({
   // Ошибки мутации показывает глобальный слой (тост из MutationCache), кроме конфликта версий:
   // на него карточка отвечает баннером, поэтому для этого кода тост заглушен.
   const saveCard = (card: EditorCard) => {
-    if (card.isDraft || card.conflicted) return;
+    if (card.conflicted) return;
 
-    const input = toCreateInput(card);
+    const input = toContentInput(card);
     const key = JSON.stringify(input.payload);
     if (lastSent.current.get(card.id) === key) return;
     lastSent.current.set(card.id, key);
@@ -273,9 +266,7 @@ function EditorBoard({
           // Новая версия сервера: следующее сохранение сверяется уже с ней.
           setCards((prev) =>
             prev.map((c) =>
-              !c.isDraft && c.id === element.id
-                ? { ...c, updatedAt: element.updatedAt }
-                : c,
+              c.id === element.id ? { ...c, updatedAt: element.updatedAt } : c,
             ),
           );
         },
@@ -283,7 +274,7 @@ function EditorBoard({
           if (isStaleVersion(error)) {
             setCards((prev) =>
               prev.map((c) =>
-                !c.isDraft && c.id === card.id ? { ...c, conflicted: true } : c,
+                c.id === card.id ? { ...c, conflicted: true } : c,
               ),
             );
             return;
@@ -296,7 +287,7 @@ function EditorBoard({
   };
 
   const scheduleSave = (card: EditorCard) => {
-    if (card.isDraft || card.conflicted) return;
+    if (card.conflicted) return;
     const existing = saveTimers.current.get(card.id);
     if (existing) clearTimeout(existing);
     saveTimers.current.set(
@@ -334,7 +325,7 @@ function EditorBoard({
       else {
         lastSent.current.set(
           id,
-          JSON.stringify(toCreateInput(toEditorCard(element)).payload),
+          JSON.stringify(toContentInput(toEditorCard(element)).payload),
         );
       }
       setCards((prev) =>
@@ -350,8 +341,8 @@ function EditorBoard({
   };
 
   /** «Перезаписать»: локальный текст уходит без версии - сервер не сверяет и записывает его. */
-  const overwrite = (card: SavedEditorCard) => {
-    const input = toCreateInput(card);
+  const overwrite = (card: EditorCard) => {
+    const input = toContentInput(card);
     setResolvingFor(card.id, "overwriting");
     update.mutate(
       { elementId: card.id, input },
@@ -360,7 +351,7 @@ function EditorBoard({
           lastSent.current.set(card.id, JSON.stringify(input.payload));
           setCards((prev) =>
             prev.map((c) =>
-              !c.isDraft && c.id === element.id
+              c.id === element.id
                 ? { ...c, updatedAt: element.updatedAt, conflicted: false }
                 : c,
             ),
@@ -372,62 +363,23 @@ function EditorBoard({
     );
   };
 
-  // Локальный черновик есть только у флеш-карточки: она уходит на сервер, когда оба поля заполнены.
-  // Ввод текстового ответа создаётся на сервере заглушкой сразу (пустые вопрос и эталон допустимы).
-  const maybeCreate = (card: EditorCard) => {
-    if (creatingDrafts.current.has(card.id)) return;
-    if (!isComplete(card)) return;
-
-    creatingDrafts.current.add(card.id);
-    create.mutate(toCreateInput(card), {
-      onSuccess: (element) => {
-        creatingDrafts.current.delete(card.id);
-        lastSent.current.set(
-          element.id,
-          JSON.stringify(toCreateInput(toEditorCard(element)).payload),
-        );
-        setCards((prev) =>
-          prev.map((c) => (c.id === card.id ? toEditorCard(element) : c)),
-        );
-      },
-      // Тост покажет глобальный слой; здесь только снимаем блокировку повторной отправки.
-      onError: () => creatingDrafts.current.delete(card.id),
-    });
-  };
-
   const changeCard = (updated: EditorCard) => {
     setCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    if (updated.isDraft) maybeCreate(updated);
-    else scheduleSave(updated);
+    scheduleSave(updated);
   };
 
+  // Элемент любого типа создаётся на сервере заглушкой сразу: пустые значения допустимы,
+  // автор заполняет их в редакторе, правки уходят автосохранением.
   const addCard = (type: ElementType) => {
-    if (type === "TextInput") {
-      create.mutate(
-        { type, payload: textInput.stubPayload() },
-        {
-          onSuccess: (element) => {
-            lastSent.current.set(
-              element.id,
-              JSON.stringify(toCreateInput(toEditorCard(element)).payload),
-            );
-            setCards((prev) => [...prev, toEditorCard(element)]);
-          },
-        },
-      );
-      return;
-    }
-
-    const localId = `local-${draftCounter.current++}`;
-    setCards((prev) => [
-      ...prev,
-      {
-        id: localId,
-        isDraft: true,
-        type: "flashcard",
-        payload: flashcard.defaultDraft(),
+    create.mutate(toStubInput(type), {
+      onSuccess: (element) => {
+        lastSent.current.set(
+          element.id,
+          JSON.stringify(toContentInput(toEditorCard(element)).payload),
+        );
+        setCards((prev) => [...prev, toEditorCard(element)]);
       },
-    ]);
+    });
   };
 
   const removeCard = (id: string) => {
@@ -441,7 +393,7 @@ function EditorBoard({
     const index = cards.findIndex((c) => c.id === id);
     const card = cards[index];
     setCards((prev) => prev.filter((c) => c.id !== id));
-    if (!card || card.isDraft) return;
+    if (!card) return;
 
     remove.mutate(
       { elementId: id, updatedAt: card.updatedAt },
@@ -449,7 +401,10 @@ function EditorBoard({
         // Другое окно изменило элемент: удаление отменяется, карточка возвращается на место с конфликтом.
         onError: (error) => {
           if (!isStaleVersion(error)) return;
-          lastSent.current.set(id, JSON.stringify(toCreateInput(card).payload));
+          lastSent.current.set(
+            id,
+            JSON.stringify(toContentInput(card).payload),
+          );
           setCards((prev) => {
             if (prev.some((c) => c.id === id)) return prev;
             const next = [...prev];
@@ -468,8 +423,7 @@ function EditorBoard({
     setCards(next);
 
     const moved = next.find((card) => card.id === movedId);
-    // Черновик живёт только на клиенте: переставлять на сервере нечего.
-    if (!moved || moved.isDraft) return;
+    if (!moved) return;
 
     const index = next.findIndex((card) => card.id === movedId);
     const previousId = neighbourId(next, index, -1);
@@ -480,16 +434,14 @@ function EditorBoard({
     move.mutate({ elementId: movedId, previousId, nextId });
   };
 
-  // Ближайший сохранённый сосед в направлении dir: черновики пропускаются.
+  // Сосед в направлении dir: с ним переставляемый элемент меняется местами.
   const neighbourId = (
     list: EditorCard[],
     index: number,
     dir: -1 | 1,
   ): string | null => {
-    for (let i = index + dir; i >= 0 && i < list.length; i += dir) {
-      if (!list[i].isDraft) return list[i].id;
-    }
-    return null;
+    const neighbour = list[index + dir];
+    return neighbour ? neighbour.id : null;
   };
 
   const moveCard = (id: string, dir: -1 | 1) => {
@@ -564,13 +516,11 @@ function EditorBoard({
                   onMoveUp={() => moveCard(card.id, -1)}
                   onMoveDown={() => moveCard(card.id, 1)}
                   conflict={
-                    !card.isDraft && card.conflicted === true
+                    card.conflicted === true
                       ? {
                           resolving: resolving[card.id] ?? null,
                           onTakeServer: () => void takeServerVersion(card.id),
-                          onOverwrite: () => {
-                            if (!card.isDraft) overwrite(card);
-                          },
+                          onOverwrite: () => overwrite(card),
                         }
                       : undefined
                   }

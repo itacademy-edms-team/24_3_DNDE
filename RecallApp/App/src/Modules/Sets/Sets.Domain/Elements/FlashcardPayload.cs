@@ -8,6 +8,7 @@ namespace Sets.Domain.Elements;
 /// <remarks>
 /// <para>Изображения - ссылки на файлы модуля Media: идентификаторы без внешнего ключа (ADR 0036).
 /// Владение и готовность файла проверяет модуль Media.</para>
+/// <para>Пустые термин и определение допустимы - заглушка, пока автор её не заполнит.</para>
 /// <para>Проверяет своё содержимое само: правила - в конструкторе,
 /// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
 /// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
@@ -68,14 +69,13 @@ public sealed record FlashcardPayload
     /// <summary>
     /// Создаёт содержимое флеш-карточки, проверяя термин, определение и изображения.
     /// </summary>
-    /// <param name="term">Сырой термин; пробелы по краям отбрасываются.</param>
-    /// <param name="definition">Сырое определение; пробелы по краям отбрасываются.</param>
+    /// <param name="term">Сырой термин; пробелы по краям отбрасываются; пустая строка - заглушка.</param>
+    /// <param name="definition">Сырое определение; пробелы по краям отбрасываются; пустая строка - заглушка.</param>
     /// <param name="frontImageId">Идентификатор изображения лицевой стороны или <see langword="null"/>.</param>
     /// <param name="backImageId">Идентификатор изображения оборотной стороны или <see langword="null"/>.</param>
     /// <returns>
     /// Содержимое карточки либо ошибка:
-    /// <see cref="SetsDomainErrors.Element.TermRequired"/>, <see cref="SetsDomainErrors.Element.TermTooLong"/>,
-    /// <see cref="SetsDomainErrors.Element.DefinitionRequired"/>, <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.TermTooLong"/>, <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>,
     /// <see cref="SetsDomainErrors.Element.ImageInvalid"/>.
     /// </returns>
     public static ErrorOr<FlashcardPayload> Create(

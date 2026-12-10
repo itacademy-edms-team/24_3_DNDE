@@ -227,14 +227,6 @@ public static class SetsDomainErrors
             metadata: new Dictionary<string, object> { ["target"] = "element.payload" });
 
         /// <summary>
-        /// Термин не задан или состоит из пробелов.
-        /// </summary>
-        public static readonly Error TermRequired = Error.Validation(
-            code: "Element.TermRequired",
-            description: "Term must not be empty.",
-            metadata: new Dictionary<string, object> { ["target"] = "element.payload.term" });
-
-        /// <summary>
         /// Создаёт ошибку превышения допустимой длины термина.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
@@ -249,14 +241,6 @@ public static class SetsDomainErrors
                 ["length"] = length,
                 ["max"] = ElementConstraints.TermMaxLength,
             });
-
-        /// <summary>
-        /// Определение не задано или состоит из пробелов.
-        /// </summary>
-        public static readonly Error DefinitionRequired = Error.Validation(
-            code: "Element.DefinitionRequired",
-            description: "Definition must not be empty.",
-            metadata: new Dictionary<string, object> { ["target"] = "element.payload.definition" });
 
         /// <summary>
         /// Создаёт ошибку превышения допустимой длины определения.

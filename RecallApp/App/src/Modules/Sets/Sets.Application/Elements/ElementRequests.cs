@@ -7,8 +7,8 @@ namespace Sets.Application.Elements;
 /// <summary>
 /// Представляет содержимое флеш-карточки в теле HTTP-запроса.
 /// </summary>
-/// <param name="Term">Термин; отсутствие ключа или <see langword="null"/> даёт пустую строку - заглушку.</param>
-/// <param name="Definition">Определение; отсутствие ключа или <see langword="null"/> даёт пустую строку - заглушку.</param>
+/// <param name="Term">Термин; отсутствие ключа, <see langword="null"/> или пустая строка - заглушка.</param>
+/// <param name="Definition">Определение; отсутствие ключа, <see langword="null"/> или пустая строка - заглушка.</param>
 /// <param name="FrontImageId">Идентификатор изображения лицевой стороны; <see langword="null"/> - без изображения.</param>
 /// <param name="BackImageId">Идентификатор изображения оборотной стороны; <see langword="null"/> - без изображения.</param>
 public sealed record FlashcardContentRequest(
@@ -26,8 +26,7 @@ public sealed record FlashcardContentRequest(
     /// </remarks>
     /// <returns>
     /// Содержимое карточки либо ошибки фабрики содержимого:
-    /// <see cref="SetsDomainErrors.Element.TermRequired"/>, <see cref="SetsDomainErrors.Element.TermTooLong"/>,
-    /// <see cref="SetsDomainErrors.Element.DefinitionRequired"/>, <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.TermTooLong"/>, <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>,
     /// <see cref="SetsDomainErrors.Element.ImageInvalid"/>.
     /// </returns>
     public ErrorOr<FlashcardPayload> ToPayload() =>
@@ -37,8 +36,8 @@ public sealed record FlashcardContentRequest(
 /// <summary>
 /// Представляет тело запроса на полную замену содержимого флеш-карточки.
 /// </summary>
-/// <param name="Term">Новый термин.</param>
-/// <param name="Definition">Новое определение.</param>
+/// <param name="Term">Новый термин; пустая строка допустима - заглушка.</param>
+/// <param name="Definition">Новое определение; пустая строка допустима - заглушка.</param>
 /// <param name="FrontImageId">Идентификатор изображения лицевой стороны; <see langword="null"/> - без изображения.</param>
 /// <param name="BackImageId">Идентификатор изображения оборотной стороны; <see langword="null"/> - без изображения.</param>
 /// <param name="UpdatedAt">Момент последнего изменения в UTC, прочитанный клиентом;

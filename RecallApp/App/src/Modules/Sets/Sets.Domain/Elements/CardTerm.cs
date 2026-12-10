@@ -6,6 +6,7 @@ namespace Sets.Domain.Elements;
 /// Представляет термин флеш-карточки.
 /// </summary>
 /// <remarks>
+/// <para>Пустой термин допустим (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.</para>
 /// Проверяет своё содержимое сама: правила - в конструкторе,
 /// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
 /// Восстановление из БД идёт тем же <see cref="Create"/>.
@@ -25,14 +26,13 @@ public readonly record struct CardTerm
     /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
     /// </remarks>
     /// <param name="value">Значение термина; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
-    /// <paramref name="value"/> пусто или длиннее <see cref="ElementConstraints.TermMaxLength"/>.
+    /// <paramref name="value"/> длиннее <see cref="ElementConstraints.TermMaxLength"/>.
     /// </exception>
     private CardTerm(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            throw new InvalidOperationException(
-                $"{SetsDomainErrors.Element.TermRequired.Code}: Term must not be empty.");
+        ArgumentNullException.ThrowIfNull(value);
 
         if (value.Length > ElementConstraints.TermMaxLength)
             throw new InvalidOperationException(
@@ -44,17 +44,12 @@ public readonly record struct CardTerm
     /// <summary>
     /// Создаёт термин из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - термина нет.</param>
-    /// <returns>
-    /// Новый термин или ошибка:
-    /// <see cref="SetsDomainErrors.Element.TermRequired"/>, <see cref="SetsDomainErrors.Element.TermTooLong"/>.
-    /// </returns>
+    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - если термин не задан
+    /// (или нужна заглушка).</param>
+    /// <returns>Новый термин или ошибка <see cref="SetsDomainErrors.Element.TermTooLong"/>.</returns>
     public static ErrorOr<CardTerm> Create(string raw)
     {
-        var trimmed = raw?.Trim();
-
-        if (string.IsNullOrEmpty(trimmed))
-            return SetsDomainErrors.Element.TermRequired;
+        var trimmed = raw?.Trim() ?? string.Empty;
 
         if (trimmed.Length > ElementConstraints.TermMaxLength)
             return SetsDomainErrors.Element.TermTooLong(trimmed.Length);

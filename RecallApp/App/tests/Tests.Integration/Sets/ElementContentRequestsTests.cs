@@ -81,13 +81,31 @@ public sealed class ElementContentRequestsTests
     }
 
     [Fact]
-    public void FlashcardContentRequest_MissingTexts_ReturnValueObjectErrors()
+    public void FlashcardContentRequest_MissingTexts_BecomeEmptyStub()
     {
         var noTerm = new FlashcardContentRequest(null, "cat", null, null).ToPayload();
         var noDefinition = new FlashcardContentRequest("кот", null, null, null).ToPayload();
+        var stub = new FlashcardContentRequest("  ", " ", null, null).ToPayload();
 
-        Assert.Equal("Element.TermRequired", noTerm.FirstError.Code);
-        Assert.Equal("Element.DefinitionRequired", noDefinition.FirstError.Code);
+        Assert.False(noTerm.IsError);
+        Assert.Equal(string.Empty, noTerm.Value.Term.Value);
+        Assert.Equal("cat", noTerm.Value.Definition.Value);
+
+        Assert.False(noDefinition.IsError);
+        Assert.Equal("кот", noDefinition.Value.Term.Value);
+        Assert.Equal(string.Empty, noDefinition.Value.Definition.Value);
+
+        Assert.False(stub.IsError);
+        Assert.Equal(string.Empty, stub.Value.Term.Value);
+        Assert.Equal(string.Empty, stub.Value.Definition.Value);
+    }
+
+    [Fact]
+    public void FlashcardContentRequest_TooLongTerm_ReturnsTermTooLong()
+    {
+        var result = new FlashcardContentRequest(new string('я', ElementConstraints.TermMaxLength + 1), "cat", null, null).ToPayload();
+
+        Assert.Equal("Element.TermTooLong", result.FirstError.Code);
     }
 
     [Fact]

@@ -48,13 +48,24 @@ public sealed class PayloadConvertersTests
         Assert.Equal(payload, FromJson(PayloadConverters.TextInputPayloadConverter, json));
     }
 
+    [Fact]
+    public void Flashcard_EmptyStub_RoundTrips()
+    {
+        var payload = FlashcardPayload.Create(string.Empty, "  ").Value;
+
+        var json = ToJson(PayloadConverters.FlashcardPayloadConverter, payload);
+
+        Assert.Contains("\"term\":\"\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"definition\":\"\"", json, StringComparison.Ordinal);
+        Assert.Equal(payload, FromJson(PayloadConverters.FlashcardPayloadConverter, json));
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("[]")]
     [InlineData("{\"term\":\"a\"")]
     [InlineData("{\"term\":42,\"definition\":\"b\"}")]
     [InlineData("{\"term\":\"a\",\"definition\":\"b\",\"frontImageId\":\"not-a-guid\"}")]
-    [InlineData("{\"term\":\"\",\"definition\":\"b\"}")]
     [InlineData("{\"term\":null,\"definition\":\"b\"}")]
     [InlineData("{\"term\":\"a\",\"definition\":null}")]
     [InlineData("{}")]

@@ -12,7 +12,6 @@ import {
 
 const savedCard: EditorCard = {
   id: "e1",
-  isDraft: false,
   type: "TextInput",
   payload: {
     question: "Вопрос",

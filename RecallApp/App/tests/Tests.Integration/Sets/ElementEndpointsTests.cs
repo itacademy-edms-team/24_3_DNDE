@@ -89,7 +89,7 @@ public sealed class ElementEndpointsTests
     }
 
     [DatabaseFact]
-    public async Task CreateFlashcard_BlankTerm_Returns400WithTermRequiredCode()
+    public async Task CreateFlashcard_BlankTerm_CreatesStub()
     {
         using var client = _factory.CreateUserClient();
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
@@ -97,19 +97,50 @@ public sealed class ElementEndpointsTests
         var response = await SetsApi.PostAsync(
             client, SetsApi.FlashcardsUrl(setId), new { term = "   ", definition = "определение" });
 
-        await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Element.TermRequired", "element.payload.term");
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var element = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(SetsApi.FlashcardType, element.GetProperty("type").GetString());
+        Assert.Equal(string.Empty, element.GetProperty("payload").GetProperty("term").GetString());
+        Assert.Equal("определение", element.GetProperty("payload").GetProperty("definition").GetString());
     }
 
+    // Заглушка без текстов создаётся, читается списком и заполняется обычным сохранением.
     [DatabaseFact]
-    public async Task CreateFlashcard_MissingTerm_Returns400WithTermRequiredCode()
+    public async Task CreateFlashcard_MissingTexts_CreatesEmptyStub()
     {
         using var client = _factory.CreateUserClient();
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
 
-        // Схема тела не проверяется валидатором: отсутствующий термин - пустой термин.
-        var response = await SetsApi.PostAsync(client, SetsApi.FlashcardsUrl(setId), new { definition = "определение" });
+        var created = await SetsApi.PostAsync(client, SetsApi.FlashcardsUrl(setId), new { });
 
-        await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Element.TermRequired", "element.payload.term");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var stub = await created.Content.ReadFromJsonAsync<JsonElement>();
+        var elementId = SetsApi.IdOf(stub);
+        Assert.Equal(string.Empty, stub.GetProperty("payload").GetProperty("term").GetString());
+        Assert.Equal(string.Empty, stub.GetProperty("payload").GetProperty("definition").GetString());
+
+        var page = await SetsApi.ReadPageAsync(client, setId);
+        Assert.Equal(string.Empty, Assert.Single(page.Items).GetProperty("payload").GetProperty("term").GetString());
+
+        var filled = await SetsApi.PutAsync(
+            client, $"{SetsApi.FlashcardsUrl(setId)}/{elementId}", new { term = "кот", definition = "cat" });
+
+        Assert.Equal(HttpStatusCode.OK, filled.StatusCode);
+        var updated = await filled.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("кот", updated.GetProperty("payload").GetProperty("term").GetString());
+    }
+
+    [DatabaseFact]
+    public async Task CreateFlashcard_TooLongTerm_Returns400WithTermTooLongCode()
+    {
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
+
+        var response = await SetsApi.PostAsync(
+            client, SetsApi.FlashcardsUrl(setId),
+            new { term = new string('я', 501), definition = "определение" });
+
+        await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Element.TermTooLong", "element.payload.term");
     }
 
     [DatabaseFact]

@@ -15,8 +15,6 @@ public sealed class ValueObjectConstructorTests
     [Theory]
     [InlineData(typeof(SetTitle), "", "Set.TitleRequired")]
     [InlineData(typeof(SetTitle), "   ", "Set.TitleRequired")]
-    [InlineData(typeof(CardTerm), "", "Element.TermRequired")]
-    [InlineData(typeof(CardDefinition), " ", "Element.DefinitionRequired")]
     [InlineData(typeof(Position), "", "Element.PositionRequired")]
     [InlineData(typeof(Position), null, "Element.PositionRequired")]
     public void Constructor_MissingTextValue_ThrowsRuleCode(Type type, string? value, string code)
@@ -46,8 +44,34 @@ public sealed class ValueObjectConstructorTests
     [InlineData(typeof(SetDescription))]
     [InlineData(typeof(TextInputQuestion))]
     [InlineData(typeof(AcceptedAnswer))]
+    [InlineData(typeof(CardTerm))]
+    [InlineData(typeof(CardDefinition))]
     public void Constructor_NullText_ThrowsArgumentNullException(Type type) =>
         Assert.IsType<ArgumentNullException>(InvokeTextConstructor(type, null));
+
+    // Заглушка: пустой или пробельный текст - это пустая строка, а не ошибка.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(" \t ")]
+    public void Create_EmptyOrWhitespaceCardText_GivesEmptyValue(string raw)
+    {
+        Assert.Equal(string.Empty, CardTerm.Create(raw).Value.Value);
+        Assert.Equal(string.Empty, CardDefinition.Create(raw).Value.Value);
+        Assert.False(CardTerm.Create(raw).IsError);
+        Assert.False(CardDefinition.Create(raw).IsError);
+    }
+
+    [Fact]
+    public void Create_FlashcardStub_IsValidPayload()
+    {
+        var payload = FlashcardPayload.Create(string.Empty, "  ").Value;
+
+        Assert.Equal(string.Empty, payload.Term.Value);
+        Assert.Equal(string.Empty, payload.Definition.Value);
+        Assert.Null(payload.FrontImageId);
+        Assert.Null(payload.BackImageId);
+    }
 
     [Fact]
     public void FlashcardPayload_Constructor_ThrowsOnEmptyImageId()
