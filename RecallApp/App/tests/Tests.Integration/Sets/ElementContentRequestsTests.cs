@@ -81,6 +81,75 @@ public sealed class ElementContentRequestsTests
     }
 
     [Fact]
+    public void NumberInputContentRequest_MissingQuestion_ReturnsPayloadInvalid()
+    {
+        var result = new NumberInputContentRequest(null, 4m, null).ToPayload();
+
+        Assert.Equal("Element.PayloadInvalid", result.FirstError.Code);
+        Assert.Equal("element.payload", result.FirstError.Metadata!["target"]);
+    }
+
+    [Fact]
+    public void NumberInputContentRequest_MissingTolerance_UsesAbsoluteZero()
+    {
+        var noTolerance = new NumberInputContentRequest("Сколько?", 4m, null).ToPayload();
+        var noToleranceValue = new NumberInputContentRequest("Сколько?", 4m, new ToleranceRequest("Percent", null)).ToPayload();
+
+        Assert.False(noTolerance.IsError);
+        Assert.Equal(ToleranceType.Absolute, noTolerance.Value.Tolerance.Type);
+        Assert.Equal(0m, noTolerance.Value.Tolerance.Value);
+
+        Assert.False(noToleranceValue.IsError);
+        Assert.Equal(ToleranceType.Percent, noToleranceValue.Value.Tolerance.Type);
+        Assert.Equal(0m, noToleranceValue.Value.Tolerance.Value);
+    }
+
+    [Theory]
+    [InlineData("Foo")]
+    [InlineData("")]
+    public void NumberInputContentRequest_UnknownToleranceType_ReturnsToleranceTypeInvalid(string? type)
+    {
+        var result = new NumberInputContentRequest("Сколько?", 4m, new ToleranceRequest(type, 0m)).ToPayload();
+
+        Assert.Equal("Element.ToleranceTypeInvalid", result.FirstError.Code);
+        Assert.Equal("element.payload.tolerance.type", result.FirstError.Metadata!["target"]);
+    }
+
+    [Fact]
+    public void NumberInputContentRequest_ValueRuleBreak_ReturnsFactoryError()
+    {
+        var badValue = new NumberInputContentRequest("Сколько?", 1.00001m, null).ToPayload();
+        var badTolerance = new NumberInputContentRequest("Сколько?", 4m, new ToleranceRequest("Absolute", -0.1m)).ToPayload();
+
+        Assert.Equal("Element.ValueInvalid", badValue.FirstError.Code);
+        Assert.Equal("Element.ToleranceInvalid", badTolerance.FirstError.Code);
+    }
+
+    [Fact]
+    public void NumberInputContentRequest_ValidBody_CreatesNormalizedPayload()
+    {
+        var payload = new NumberInputContentRequest(" Сколько? ", 4.000m, new ToleranceRequest("percent", 1.0m)).ToPayload().Value;
+
+        Assert.Equal("Сколько?", payload.Question.Value);
+        Assert.Equal(4m, payload.Value!.Value.Value);
+        Assert.Equal(ToleranceType.Percent, payload.Tolerance.Type);
+        Assert.Equal(1m, payload.Tolerance.Value);
+    }
+
+    [Fact]
+    public void UpdateNumberInputRequest_Content_RepeatsBodyFields()
+    {
+        var tolerance = new ToleranceRequest("Absolute", 0.5m);
+        var request = new UpdateNumberInputRequest("Сколько?", 4m, tolerance, DateTimeOffset.UnixEpoch);
+
+        var content = request.Content;
+
+        Assert.Equal(request.Question, content.Question);
+        Assert.Equal(request.Value, content.Value);
+        Assert.Equal(tolerance, content.Tolerance);
+    }
+
+    [Fact]
     public void FlashcardContentRequest_MissingTexts_BecomeEmptyStub()
     {
         var noTerm = new FlashcardContentRequest(null, "cat", null, null).ToPayload();

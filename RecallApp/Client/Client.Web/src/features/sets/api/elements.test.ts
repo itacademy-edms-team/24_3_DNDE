@@ -70,6 +70,27 @@ describe("elements api", () => {
     );
   });
 
+  it("createElement posts the number input content to its own route", async () => {
+    await createElement("s1", {
+      type: "NumberInput",
+      payload: {
+        question: "Сколько?",
+        value: 4,
+        tolerance: { type: "Absolute", value: 0 },
+      },
+    });
+
+    expect(post).toHaveBeenLastCalledWith(
+      "/sets/s1/elements/number-inputs",
+      {
+        question: "Сколько?",
+        value: 4,
+        tolerance: { type: "Absolute", value: 0 },
+      },
+      expect.anything(),
+    );
+  });
+
   it("updateElement puts the content and the version to the route of its type", async () => {
     await updateElement("s1", "e1", {
       type: "flashcard",
@@ -94,6 +115,23 @@ describe("elements api", () => {
     expect(put).toHaveBeenCalledWith("/sets/s1/elements/text-inputs/e1", {
       question: "Вопрос",
       acceptedAnswers: ["ответ"],
+    });
+  });
+
+  it("updateElement puts the number input to the route of its type", async () => {
+    await updateElement("s1", "e1", {
+      type: "NumberInput",
+      payload: {
+        question: "Сколько?",
+        value: null,
+        tolerance: { type: "Percent", value: 1 },
+      },
+    });
+
+    expect(put).toHaveBeenCalledWith("/sets/s1/elements/number-inputs/e1", {
+      question: "Сколько?",
+      value: null,
+      tolerance: { type: "Percent", value: 1 },
     });
   });
 

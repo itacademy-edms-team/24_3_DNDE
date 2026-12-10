@@ -46,6 +46,7 @@ export async function listAllElements(
 const TYPE_SEGMENTS: Record<ElementType, string> = {
   flashcard: "flashcards",
   TextInput: "text-inputs",
+  NumberInput: "number-inputs",
 };
 
 /** Добавляет в тело необязательную версию: без неё поле не уходит (сервер читает «версии нет»). */

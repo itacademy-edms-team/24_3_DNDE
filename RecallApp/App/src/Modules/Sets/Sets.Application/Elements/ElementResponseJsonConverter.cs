@@ -20,6 +20,7 @@ public sealed class ElementResponseJsonConverter : JsonConverter<ElementResponse
     {
         [ElementTypes.Flashcard] = typeof(FlashcardResponse),
         [ElementTypes.TextInput] = typeof(TextInputResponse),
+        [ElementTypes.NumberInput] = typeof(NumberInputResponse),
     };
 
     /// <summary>

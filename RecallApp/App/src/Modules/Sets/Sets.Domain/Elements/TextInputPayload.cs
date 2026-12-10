@@ -16,7 +16,7 @@ public sealed record TextInputPayload
     /// <summary>
     /// Вопрос, который видит пользователь.
     /// </summary>
-    public TextInputQuestion Question { get; }
+    public ElementQuestion Question { get; }
 
     /// <summary>
     /// Эталоны ответа.
@@ -45,7 +45,7 @@ public sealed record TextInputPayload
     /// <see cref="ElementConstraints.MinAcceptedAnswers"/>..<see cref="ElementConstraints.MaxAcceptedAnswers"/>.
     /// </exception>
     private TextInputPayload(
-        TextInputQuestion question,
+        ElementQuestion question,
         IReadOnlyList<AcceptedAnswer>? acceptedAnswers,
         TextInputMatchingRule matchingRule = TextInputMatchingRule.IgnoreCase)
     {
@@ -93,7 +93,7 @@ public sealed record TextInputPayload
         if (!Enum.IsDefined(matchingRule))
             return SetsDomainErrors.Element.MatchingRuleInvalid;
 
-        var questionResult = TextInputQuestion.Create(question);
+        var questionResult = ElementQuestion.Create(question);
         if (questionResult.IsError)
             return questionResult.Errors;
 

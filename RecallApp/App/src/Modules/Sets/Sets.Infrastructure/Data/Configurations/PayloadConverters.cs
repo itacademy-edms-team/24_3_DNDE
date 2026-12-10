@@ -42,6 +42,13 @@ internal static class PayloadConverters
         payload => JsonSerializer.Serialize(TextInputPayloadDocument.From(payload), StoredJson),
         json => ToTextInputPayload(json));
 
+    /// <summary>
+    /// Конвертер содержимого элемента "ввод числа".
+    /// </summary>
+    public static readonly ValueConverter<NumberInputPayload, string> NumberInputPayloadConverter = new(
+        payload => JsonSerializer.Serialize(NumberInputPayloadDocument.From(payload), StoredJson),
+        json => ToNumberInputPayload(json));
+
     private static FlashcardPayload ToFlashcardPayload(string json)
     {
         var document = Read<FlashcardPayloadDocument>(json);
@@ -73,6 +80,23 @@ internal static class PayloadConverters
             throw InvalidStoredPayload(json, SetsDomainErrors.Element.MatchingRuleInvalid);
 
         return TextInputPayload.Create(document.Question, document.AcceptedAnswers, matchingRule)
+            .UnwrapFromDb(json);
+    }
+
+    private static NumberInputPayload ToNumberInputPayload(string json)
+    {
+        var document = Read<NumberInputPayloadDocument>(json);
+
+        // Явно проверяем null: required даёт только факт наличия ключа.
+        if (document.Question is null || document.Tolerance is null)
+            throw InvalidStoredPayload(json, "question and tolerance must not be null");
+
+        var toleranceType = ToleranceType.Absolute;
+        if (document.Tolerance.Type is not null
+            && !ToleranceTypeNames.TryParse(document.Tolerance.Type, out toleranceType))
+            throw InvalidStoredPayload(json, SetsDomainErrors.Element.ToleranceTypeInvalid);
+
+        return NumberInputPayload.Create(document.Question, document.Value, toleranceType, document.Tolerance.Value ?? 0m)
             .UnwrapFromDb(json);
     }
 
@@ -149,7 +173,7 @@ internal sealed record FlashcardPayloadDocument
 }
 
 /// <summary>
-/// Представляет форму JSON-документа содержимого элемента «ввод текстового ответа» в столбце <c>payload</c>.
+/// Представляет форму JSON-документа содержимого элемента "ввод текстового ответа" в столбце <c>payload</c>.
 /// </summary>
 /// <remarks>
 /// <c>required</c>: отсутствие ключа в документе - ошибка десериализации.
@@ -177,5 +201,61 @@ internal sealed record TextInputPayloadDocument
         Question = payload.Question.Value,
         AcceptedAnswers = payload.AcceptedAnswers.Select(answer => answer.Value).ToArray(),
         MatchingRule = payload.MatchingRule.ToContractValue(),
+    };
+}
+
+/// <summary>
+/// Представляет форму JSON-документа содержимого элемента "ввод числа" в столбце <c>payload</c>.
+/// </summary>
+/// <remarks>
+/// <c>required</c>: отсутствие ключа в документе - ошибка десериализации.
+/// System.Text.Json (net8.0) не проверяет nullable-аннотации, поэтому свойства объявлены nullable
+/// и <see langword="null"/> проверяет конвертер. Числа хранятся JSON-числами:
+/// строка или иной тип - ошибка десериализации.
+/// </remarks>
+internal sealed record NumberInputPayloadDocument
+{
+    /// <summary>Вопрос.</summary>
+    public required string? Question { get; init; }
+
+    /// <summary>Эталонное число; <see langword="null"/> - заглушка.</summary>
+    public decimal? Value { get; init; }
+
+    /// <summary>Допуск.</summary>
+    public required ToleranceDocument? Tolerance { get; init; }
+
+    /// <summary>
+    /// Собирает документ из содержимого элемента.
+    /// </summary>
+    /// <param name="payload">Содержимое элемента.</param>
+    /// <returns>Документ для столбца <c>payload</c>.</returns>
+    public static NumberInputPayloadDocument From(NumberInputPayload payload) => new()
+    {
+        Question = payload.Question.Value,
+        Value = payload.Value?.Value,
+        Tolerance = ToleranceDocument.From(payload.Tolerance),
+    };
+}
+
+/// <summary>
+/// Представляет форму JSON-документа допуска в содержимом элемента "ввод числа".
+/// </summary>
+internal sealed record ToleranceDocument
+{
+    /// <summary>Имя вида допуска.</summary>
+    public required string? Type { get; init; }
+
+    /// <summary>Значение допуска; отсутствие - ноль.</summary>
+    public decimal? Value { get; init; }
+
+    /// <summary>
+    /// Собирает документ из доменного значения.
+    /// </summary>
+    /// <param name="tolerance">Допуск.</param>
+    /// <returns>Документ допуска.</returns>
+    public static ToleranceDocument From(Tolerance tolerance) => new()
+    {
+        Type = tolerance.Type.ToContractValue(),
+        Value = tolerance.Value,
     };
 }

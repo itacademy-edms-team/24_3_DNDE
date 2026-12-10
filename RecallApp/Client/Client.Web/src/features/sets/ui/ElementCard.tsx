@@ -17,8 +17,10 @@ import {
 } from "@phosphor-icons/react";
 
 import { FlashcardFields } from "./FlashcardFields";
+import { NumberInputFields } from "./NumberInputFields";
 import { TextInputFields } from "./TextInputFields";
 import type { FlashcardDraft } from "./flashcard";
+import type { NumberInputDraft } from "./numberInput";
 import type { TextInputDraft } from "./textInput";
 
 /**
@@ -50,6 +52,11 @@ export type EditorCard =
       id: string;
       type: "TextInput";
       payload: TextInputDraft;
+    } & SavedCardState)
+  | ({
+      id: string;
+      type: "NumberInput";
+      payload: NumberInputDraft;
     } & SavedCardState);
 
 /** Действия по конфликту версий; обе кнопки блокируются, пока одна из них выполняется. */
@@ -208,8 +215,14 @@ export function ElementCard({
           onChange={(draft) => onCardChange({ ...card, payload: draft })}
           onBlur={onBlur}
         />
-      ) : (
+      ) : card.type === "TextInput" ? (
         <TextInputFields
+          draft={card.payload}
+          onChange={(draft) => onCardChange({ ...card, payload: draft })}
+          onBlur={onBlur}
+        />
+      ) : (
+        <NumberInputFields
           draft={card.payload}
           onChange={(draft) => onCardChange({ ...card, payload: draft })}
           onBlur={onBlur}

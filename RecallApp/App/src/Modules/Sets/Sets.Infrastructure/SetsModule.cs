@@ -214,6 +214,33 @@ public static class SetsModule
                 : Results.Created($"/api/sets/{setId}/elements/{result.Value.Id}", result.Value);
         }).AddEndpointFilter<IdempotencyKeyFilter>();
 
+        group.MapPost($"/{ElementRoute.NumberInputs}", async (
+            Guid setId,
+            HttpContext http,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var setKey = SetId.Create(setId);
+            if (setKey.IsError)
+                return setKey.Errors.ToProblem();
+
+            var body = await JsonBody.ReadAsync<NumberInputContentRequest>(
+                http, SetsDomainErrors.Element.PayloadInvalid, cancellationToken);
+            if (body.IsError)
+                return body.Errors.ToProblem();
+
+            var result = await sender.Send(
+                new CreateNumberInputCommand(
+                    setKey.Value,
+                    body.Value,
+                    IdempotencyKeyFilter.GetCanonicalKey(http)),
+                cancellationToken);
+
+            return result.IsError
+                ? result.Errors.ToProblem()
+                : Results.Created($"/api/sets/{setId}/elements/{result.Value.Id}", result.Value);
+        }).AddEndpointFilter<IdempotencyKeyFilter>();
+
         group.MapPut($"/{ElementRoute.Flashcards}/{{elementId:guid}}", async (
             Guid setId,
             Guid elementId,
@@ -259,6 +286,33 @@ public static class SetsModule
 
             var result = await sender.Send(
                 new UpdateTextInputCommand(
+                    ids.Value.SetId,
+                    ids.Value.ElementId,
+                    body.Value.Content,
+                    body.Value.UpdatedAt),
+                cancellationToken);
+
+            return result.IsError ? result.Errors.ToProblem() : Results.Ok(result.Value);
+        });
+
+        group.MapPut($"/{ElementRoute.NumberInputs}/{{elementId:guid}}", async (
+            Guid setId,
+            Guid elementId,
+            HttpContext http,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var ids = ElementRouteIds(setId, elementId);
+            if (ids.IsError)
+                return ids.Errors.ToProblem();
+
+            var body = await JsonBody.ReadAsync<UpdateNumberInputRequest>(
+                http, SetsDomainErrors.Element.PayloadInvalid, cancellationToken);
+            if (body.IsError)
+                return body.Errors.ToProblem();
+
+            var result = await sender.Send(
+                new UpdateNumberInputCommand(
                     ids.Value.SetId,
                     ids.Value.ElementId,
                     body.Value.Content,

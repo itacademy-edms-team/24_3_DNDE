@@ -19,6 +19,9 @@ public static class ElementRoute
     /// <summary>Сегмент маршрута элементов "ввод текстового ответа".</summary>
     public const string TextInputs = "text-inputs";
 
+    /// <summary>Сегмент маршрута элементов «ввод числа».</summary>
+    public const string NumberInputs = "number-inputs";
+
     /// <summary>Маршрут элемента по идентификатору.</summary>
     public const string ById = "{elementId:guid}";
 

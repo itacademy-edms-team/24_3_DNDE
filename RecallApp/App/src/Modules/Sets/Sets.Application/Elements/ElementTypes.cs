@@ -20,4 +20,9 @@ public static class ElementTypes
     /// Контрактное имя типа «ввод текстового ответа».
     /// </summary>
     public const string TextInput = "TextInput";
+
+    /// <summary>
+    /// Контрактное имя типа «ввод числа».
+    /// </summary>
+    public const string NumberInput = "NumberInput";
 }

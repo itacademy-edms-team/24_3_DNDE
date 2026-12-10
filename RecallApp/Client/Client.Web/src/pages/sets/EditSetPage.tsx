@@ -48,6 +48,7 @@ import { ElementCard, type EditorCard } from "@/features/sets/ui/ElementCard";
 import { AddElementModal } from "@/features/sets/ui/AddElementModal";
 import { flashcard } from "@/features/sets/ui/flashcard";
 import { textInput } from "@/features/sets/ui/textInput";
+import { numberInput } from "@/features/sets/ui/numberInput";
 import { useMediaLinks } from "@/features/media/api/useMediaLinks";
 import type {
   CreateElementInput,
@@ -78,11 +79,21 @@ function toEditorCard(element: Element): EditorCard {
         payload: textInput.toDraft(element.payload),
         updatedAt: element.updatedAt,
       };
+    case "NumberInput":
+      return {
+        id: element.id,
+        type: "NumberInput",
+        payload: numberInput.toDraft(element.payload),
+        updatedAt: element.updatedAt,
+      };
   }
 }
 
-/** Содержимое карточки как тело изменения: тип + payload своего типа. */
-function toContentInput(card: EditorCard): CreateElementInput {
+/**
+ * Содержимое карточки как тело изменения: тип + payload своего типа.
+ * `null` - пока в полях числа не число: сохранение пропускается, поле показывает ошибку.
+ */
+function toContentInput(card: EditorCard): CreateElementInput | null {
   switch (card.type) {
     case "flashcard":
       return {
@@ -94,6 +105,10 @@ function toContentInput(card: EditorCard): CreateElementInput {
         type: "TextInput",
         payload: textInput.toApiPayload(card.payload),
       };
+    case "NumberInput": {
+      const payload = numberInput.toApiPayload(card.payload);
+      return payload === null ? null : { type: "NumberInput", payload };
+    }
   }
 }
 
@@ -104,6 +119,8 @@ function toStubInput(type: ElementType): CreateElementInput {
       return { type, payload: flashcard.stubPayload() };
     case "TextInput":
       return { type, payload: textInput.stubPayload() };
+    case "NumberInput":
+      return { type, payload: numberInput.stubPayload() };
   }
 }
 
@@ -117,6 +134,8 @@ function cardMediaIds(card: EditorCard): string[] {
       );
     }
     case "TextInput":
+      return [];
+    case "NumberInput":
       return [];
   }
 }
@@ -234,7 +253,7 @@ function EditorBoard({
     for (const element of initialElements) {
       lastSent.current.set(
         element.id,
-        JSON.stringify(toContentInput(toEditorCard(element)).payload),
+        JSON.stringify(toContentInput(toEditorCard(element))?.payload ?? null),
       );
     }
     // Массив приходит один раз: доска смонтирована по key=setId.
@@ -255,6 +274,7 @@ function EditorBoard({
     if (card.conflicted) return;
 
     const input = toContentInput(card);
+    if (input === null) return;
     const key = JSON.stringify(input.payload);
     if (lastSent.current.get(card.id) === key) return;
     lastSent.current.set(card.id, key);
@@ -325,7 +345,9 @@ function EditorBoard({
       else {
         lastSent.current.set(
           id,
-          JSON.stringify(toContentInput(toEditorCard(element)).payload),
+          JSON.stringify(
+            toContentInput(toEditorCard(element))?.payload ?? null,
+          ),
         );
       }
       setCards((prev) =>
@@ -343,6 +365,7 @@ function EditorBoard({
   /** «Перезаписать»: локальный текст уходит без версии - сервер не сверяет и записывает его. */
   const overwrite = (card: EditorCard) => {
     const input = toContentInput(card);
+    if (input === null) return;
     setResolvingFor(card.id, "overwriting");
     update.mutate(
       { elementId: card.id, input },
@@ -375,7 +398,9 @@ function EditorBoard({
       onSuccess: (element) => {
         lastSent.current.set(
           element.id,
-          JSON.stringify(toContentInput(toEditorCard(element)).payload),
+          JSON.stringify(
+            toContentInput(toEditorCard(element))?.payload ?? null,
+          ),
         );
         setCards((prev) => [...prev, toEditorCard(element)]);
       },
@@ -403,7 +428,7 @@ function EditorBoard({
           if (!isStaleVersion(error)) return;
           lastSent.current.set(
             id,
-            JSON.stringify(toContentInput(card).payload),
+            JSON.stringify(toContentInput(card)?.payload ?? null),
           );
           setCards((prev) => {
             if (prev.some((c) => c.id === id)) return prev;

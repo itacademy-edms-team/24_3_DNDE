@@ -42,5 +42,8 @@ public sealed class ConstraintsTests
         Assert.Equal(49, ElementConstraints.AcceptedAnswerMaxLength);
         Assert.Equal(1, ElementConstraints.MinAcceptedAnswers);
         Assert.Equal(9, ElementConstraints.MaxAcceptedAnswers);
+        Assert.Equal(9, ElementConstraints.ValueIntegerDigitsMax);
+        Assert.Equal(4, ElementConstraints.ValueFractionDigitsMax);
+        Assert.Equal(100, ElementConstraints.TolerancePercentMax);
     }
 }

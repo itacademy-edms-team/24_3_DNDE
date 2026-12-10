@@ -52,6 +52,7 @@ public abstract record ElementResponse
     {
         FlashcardElement card => FlashcardResponse.From(card, links),
         TextInputElement textInput => TextInputResponse.From(textInput),
+        NumberInputElement numberInput => NumberInputResponse.From(numberInput),
         _ => throw new ArgumentOutOfRangeException(nameof(element), element.GetType(), "Unknown element type."),
     };
 }
@@ -109,7 +110,7 @@ public sealed record FlashcardResponse : ElementResponse
     public FlashcardPayloadResponse Payload { get; init; } = null!;
 
     /// <summary>
-    /// Карта «сторона -> варианты»; <see langword="null"/>, если изображений нет
+    /// Карта "сторона -> варианты"; <see langword="null"/>, если изображений нет
     /// или ссылки не запрашивались вместе с элементом.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, MediaImageLink>>? Images { get; init; }
@@ -132,7 +133,7 @@ public sealed record FlashcardResponse : ElementResponse
     };
 
     /// <summary>
-    /// Собирает карту «сторона -> варианты». Если нет ссылок, то нет и поля, чтобы клиент отличал
+    /// Собирает карту "сторона -> варианты". Если нет ссылок, то нет и поля, чтобы клиент отличал
     /// отсутствие изображения от неготового файла.
     /// </summary>
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, MediaImageLink>>? BuildImages(
@@ -221,5 +222,95 @@ public sealed record TextInputResponse : ElementResponse
         Payload = TextInputPayloadResponse.From(textInput.Payload),
         CreatedAt = textInput.Audit.CreatedAt,
         UpdatedAt = textInput.Audit.UpdatedAt,
+    };
+}
+
+/// <summary>
+/// Представляет допуск элемента "ввод числа" в ответе API.
+/// </summary>
+public sealed record ToleranceResponse
+{
+    /// <summary>
+    /// Имя вида допуска.
+    /// </summary>
+    public string Type { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Значение допуска.
+    /// </summary>
+    public decimal Value { get; init; }
+
+    /// <summary>
+    /// Создаёт представление допуска по доменному значению.
+    /// </summary>
+    /// <param name="tolerance">Допуск.</param>
+    /// <returns>Представление допуска.</returns>
+    public static ToleranceResponse From(Tolerance tolerance) => new()
+    {
+        Type = tolerance.Type.ToContractValue(),
+        Value = tolerance.Value,
+    };
+}
+
+/// <summary>
+/// Представляет содержимое элемента "ввод числа" в ответе API.
+/// </summary>
+/// <remarks>
+/// Эталон получает только владелец набора: в прохождении сервер сверяет ответ сам.
+/// </remarks>
+public sealed record NumberInputPayloadResponse
+{
+    /// <summary>
+    /// Вопрос.
+    /// </summary>
+    public string Question { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Эталонное число; <see langword="null"/> - заглушка (эталон не задан).
+    /// </summary>
+    public decimal? Value { get; init; }
+
+    /// <summary>
+    /// Допуск.
+    /// </summary>
+    public ToleranceResponse Tolerance { get; init; } = null!;
+
+    /// <summary>
+    /// Создаёт представление содержимого по доменному значению.
+    /// </summary>
+    /// <param name="payload">Содержимое элемента.</param>
+    /// <returns>Представление содержимого.</returns>
+    public static NumberInputPayloadResponse From(NumberInputPayload payload) => new()
+    {
+        Question = payload.Question.Value,
+        Value = payload.Value?.Value,
+        Tolerance = ToleranceResponse.From(payload.Tolerance),
+    };
+}
+
+/// <summary>
+/// Представляет элемент "ввод числа" в ответе API.
+/// </summary>
+public sealed record NumberInputResponse : ElementResponse
+{
+    /// <inheritdoc />
+    public override string Type => ElementTypes.NumberInput;
+
+    /// <summary>
+    /// Содержимое элемента.
+    /// </summary>
+    public NumberInputPayloadResponse Payload { get; init; } = null!;
+
+    /// <summary>
+    /// Создаёт представление элемента для ответа API.
+    /// </summary>
+    /// <param name="numberInput">Доменный элемент.</param>
+    /// <returns>Представление элемента.</returns>
+    public static NumberInputResponse From(NumberInputElement numberInput) => new()
+    {
+        Id = numberInput.Id.Value,
+        Payload = NumberInputPayloadResponse.From(numberInput.Payload),
+        CreatedAt = numberInput.Audit.CreatedAt,
+        UpdatedAt = numberInput.Audit.UpdatedAt,
     };
 }

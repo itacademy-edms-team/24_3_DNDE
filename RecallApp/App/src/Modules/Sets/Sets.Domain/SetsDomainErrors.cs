@@ -316,6 +316,42 @@ public static class SetsDomainErrors
             metadata: new Dictionary<string, object> { ["target"] = "element.payload.matchingRule" });
 
         /// <summary>
+        /// Создаёт ошибку эталонного числа, не помещающегося в ограничения по цифрам.
+        /// </summary>
+        /// <param name="integerDigits">Число цифр целой части после нормализации.</param>
+        /// <param name="fractionDigits">Число знаков дробной части после нормализации.</param>
+        /// <returns>Ошибка валидации с кодом <c>Element.ValueInvalid</c>
+        /// и фактическим и максимальным числом цифр в метаданных.</returns>
+        public static Error ValueInvalid(int integerDigits, int fractionDigits) => Error.Validation(
+            code: "Element.ValueInvalid",
+            description: $"Number with {integerDigits} integer and {fractionDigits} fraction digits exceeds limits {ElementConstraints.ValueIntegerDigitsMax}.{ElementConstraints.ValueFractionDigitsMax}.",
+            metadata: new Dictionary<string, object>
+            {
+                ["target"] = "element.payload.value",
+                ["integerDigits"] = integerDigits,
+                ["fractionDigits"] = fractionDigits,
+                ["maxIntegerDigits"] = ElementConstraints.ValueIntegerDigitsMax,
+                ["maxFractionDigits"] = ElementConstraints.ValueFractionDigitsMax,
+            });
+
+        /// <summary>
+        /// Вид допуска неизвестен или не поддерживается в этой версии.
+        /// </summary>
+        public static readonly Error ToleranceTypeInvalid = Error.Validation(
+            code: "Element.ToleranceTypeInvalid",
+            description: "Tolerance type must be a known value.",
+            metadata: new Dictionary<string, object> { ["target"] = "element.payload.tolerance.type" });
+
+        /// <summary>
+        /// Значение допуска отрицательно, не помещается в ограничения по цифрам
+        /// либо процентный допуск больше <see cref="ElementConstraints.TolerancePercentMax"/>.
+        /// </summary>
+        public static readonly Error ToleranceInvalid = Error.Validation(
+            code: "Element.ToleranceInvalid",
+            description: "Tolerance value must be a non-negative number within limits.",
+            metadata: new Dictionary<string, object> { ["target"] = "element.payload.tolerance.value" });
+
+        /// <summary>
         /// Перестановка без соседей: непонятно, куда ставить элемент.
         /// </summary>
         public static readonly Error OrderNeighboursRequired = Error.Validation(

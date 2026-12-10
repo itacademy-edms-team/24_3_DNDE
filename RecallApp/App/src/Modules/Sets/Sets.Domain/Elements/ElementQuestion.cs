@@ -3,7 +3,7 @@ using ErrorOr;
 namespace Sets.Domain.Elements;
 
 /// <summary>
-/// Представляет вопрос элемента "ввод текстового ответа".
+/// Представляет вопрос элемента ввода ответа - текстового или числового.
 /// </summary>
 /// <remarks>
 /// <para>Пустой вопрос допустим (<see cref="string.Empty"/>).</para>
@@ -11,7 +11,7 @@ namespace Sets.Domain.Elements;
 /// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
 /// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
 /// </remarks>
-public readonly record struct TextInputQuestion
+public readonly record struct ElementQuestion
 {
     /// <summary>
     /// Инициализирует вопрос с уже проверенным значением.
@@ -25,7 +25,7 @@ public readonly record struct TextInputQuestion
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> длиннее <see cref="ElementConstraints.QuestionMaxLength"/>.
     /// </exception>
-    private TextInputQuestion(string? value)
+    private ElementQuestion(string? value)
     {
         ArgumentNullException.ThrowIfNull(value);
 
@@ -47,14 +47,14 @@ public readonly record struct TextInputQuestion
     /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - если вопрос не задан
     /// (или нужна заглушка).</param>
     /// <returns>Новый вопрос или ошибка <see cref="SetsDomainErrors.Element.QuestionTooLong"/>.</returns>
-    public static ErrorOr<TextInputQuestion> Create(string raw)
+    public static ErrorOr<ElementQuestion> Create(string raw)
     {
         var trimmed = raw?.Trim() ?? string.Empty;
 
         if (trimmed.Length > ElementConstraints.QuestionMaxLength)
             return SetsDomainErrors.Element.QuestionTooLong(trimmed.Length);
 
-        return new TextInputQuestion(trimmed);
+        return new ElementQuestion(trimmed);
     }
 
     /// <summary>

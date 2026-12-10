@@ -23,6 +23,7 @@ import {
   useMediaLinks,
 } from "@/features/media/api/useMediaLinks";
 import { flashcard } from "@/features/sets/ui/flashcard";
+import { numberInput } from "@/features/sets/ui/numberInput";
 import { textInput } from "@/features/sets/ui/textInput";
 import type { Element } from "@/features/sets/model/types";
 
@@ -39,6 +40,8 @@ function elementMediaIds(element: Element): string[] {
       );
     }
     case "TextInput":
+      return [];
+    case "NumberInput":
       return [];
   }
 }
@@ -65,6 +68,12 @@ function elementFaces(element: Element): ElementFaces {
       return {
         front: textInput.faceText(element.payload.question),
         back: textInput.disclosureText(element.payload.acceptedAnswers),
+      };
+    case "NumberInput":
+      // Владелец смотрит свой набор: эталон и допуск видны на обороте без ввода ответа.
+      return {
+        front: numberInput.faceText(element.payload.question),
+        back: numberInput.disclosureText(element.payload),
       };
   }
 }

@@ -50,6 +50,10 @@ export const restCodeMessages: Record<string, string> = {
     "У элемента должен быть хотя бы один эталон (не больше девяти).",
   "Element.AnswerTooLong": "Эталон слишком длинный.",
   "Element.MatchingRuleInvalid": "Неизвестное правило сверки ответа.",
+  "Element.ValueInvalid":
+    "Эталон должен быть числом: до 9 цифр до запятой и до 4 после.",
+  "Element.ToleranceTypeInvalid": "Неизвестный вид допуска.",
+  "Element.ToleranceInvalid": "Допуск должен быть неотрицательным числом.",
   "Element.OrderNeighboursRequired":
     "Не удалось определить, куда перенести элемент.",
   "Element.OrderInvalid": "Некорректные соседи для перестановки.",

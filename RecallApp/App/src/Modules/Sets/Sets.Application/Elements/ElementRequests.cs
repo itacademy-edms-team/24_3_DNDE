@@ -56,7 +56,7 @@ public sealed record UpdateFlashcardRequest(
 }
 
 /// <summary>
-/// Представляет содержимое элемента «ввод текстового ответа» в теле HTTP-запроса.
+/// Представляет содержимое элемента "ввод текстового ответа" в теле HTTP-запроса.
 /// </summary>
 /// <param name="Question">Вопрос; пустая строка допустима - заглушка.</param>
 /// <param name="AcceptedAnswers">Эталоны: от 1 до 9 строк; пустая строка допустима - заглушка.</param>
@@ -67,7 +67,7 @@ public sealed record TextInputContentRequest(
     string? MatchingRule)
 {
     /// <summary>
-    /// Проверяет схему запроса и создаёт содержимое элемента «ввод текстового ответа».
+    /// Проверяет схему запроса и создаёт содержимое элемента "ввод текстового ответа".
     /// </summary>
     /// <remarks>
     /// Схема обязательна: ключи <c>question</c> и <c>acceptedAnswers</c> должны быть на месте,
@@ -94,7 +94,7 @@ public sealed record TextInputContentRequest(
 }
 
 /// <summary>
-/// Представляет тело запроса на полную замену содержимого элемента «ввод текстового ответа».
+/// Представляет тело запроса на полную замену содержимого элемента "ввод текстового ответа".
 /// </summary>
 /// <param name="Question">Новый вопрос; пустая строка допустима - заглушка.</param>
 /// <param name="AcceptedAnswers">Новые эталоны: от 1 до 9 строк; пустая строка допустима - заглушка.</param>
@@ -111,6 +111,80 @@ public sealed record UpdateTextInputRequest(
     /// Возвращает содержимое элемента из тела запроса в форме, пригодной для команды.
     /// </summary>
     public TextInputContentRequest Content => new(Question, AcceptedAnswers, MatchingRule);
+}
+
+/// <summary>
+/// Представляет допуск элемента "ввод числа" в теле HTTP-запроса.
+/// </summary>
+/// <param name="Type">Имя вида допуска; отсутствие - вид по умолчанию.</param>
+/// <param name="Value">Значение допуска - JSON-число; отсутствие или <see langword="null"/> - ноль,
+/// то есть только точное совпадение.</param>
+public sealed record ToleranceRequest(string? Type, decimal? Value);
+
+/// <summary>
+/// Представляет содержимое элемента "ввод числа" в теле HTTP-запроса.
+/// </summary>
+/// <param name="Question">Вопрос; пустая строка допустима - заглушка.</param>
+/// <param name="Value">Эталонное число - JSON-число; отсутствие ключа или <see langword="null"/> - заглушка.</param>
+/// <param name="Tolerance">Допуск; отсутствие - абсолютный с нулём, то есть только точное совпадение.</param>
+public sealed record NumberInputContentRequest(
+    string? Question,
+    decimal? Value,
+    ToleranceRequest? Tolerance)
+{
+    /// <summary>
+    /// Проверяет схему запроса и создаёт содержимое элемента "ввод числа".
+    /// </summary>
+    /// <remarks>
+    /// Схема обязательна: ключ <c>question</c> должен быть на месте, а числа - быть JSON-числами
+    /// (иначе тело не разбирается и раньше - на HTTP-слое).
+    /// Нарушение схемы - <see cref="SetsDomainErrors.Element.PayloadInvalid"/>,
+    /// а не ошибка значения: элемент с такой схемой создать нельзя даже заглушкой.
+    /// </remarks>
+    /// <returns>
+    /// Содержимое элемента либо ошибки:
+    /// <see cref="SetsDomainErrors.Element.PayloadInvalid"/>, <see cref="SetsDomainErrors.Element.QuestionTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.ValueInvalid"/>, <see cref="SetsDomainErrors.Element.ToleranceTypeInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.ToleranceInvalid"/>.
+    /// </returns>
+    public ErrorOr<NumberInputPayload> ToPayload()
+    {
+        if (Question is null)
+            return SetsDomainErrors.Element.PayloadInvalid;
+
+        var toleranceType = ToleranceType.Absolute;
+        var toleranceValue = 0m;
+
+        if (Tolerance is not null)
+        {
+            if (Tolerance.Type is not null && !ToleranceTypeNames.TryParse(Tolerance.Type, out toleranceType))
+                return SetsDomainErrors.Element.ToleranceTypeInvalid;
+
+            toleranceValue = Tolerance.Value ?? 0m;
+        }
+
+        return NumberInputPayload.Create(Question, Value, toleranceType, toleranceValue);
+    }
+}
+
+/// <summary>
+/// Представляет тело запроса на полную замену содержимого элемента "ввод числа".
+/// </summary>
+/// <param name="Question">Новый вопрос; пустая строка допустима - заглушка.</param>
+/// <param name="Value">Новое эталонное число - JSON-число; <see langword="null"/> - заглушка.</param>
+/// <param name="Tolerance">Новый допуск; отсутствие - абсолютный с нулём, то есть только точное совпадение.</param>
+/// <param name="UpdatedAt">Момент последнего изменения в UTC, прочитанный клиентом;
+/// <see langword="null"/> - проверка версии не нужна.</param>
+public sealed record UpdateNumberInputRequest(
+    string? Question,
+    decimal? Value,
+    ToleranceRequest? Tolerance,
+    DateTimeOffset? UpdatedAt)
+{
+    /// <summary>
+    /// Возвращает содержимое элемента из тела запроса в форме, пригодной для команды.
+    /// </summary>
+    public NumberInputContentRequest Content => new(Question, Value, Tolerance);
 }
 
 /// <summary>

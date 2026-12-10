@@ -30,7 +30,7 @@ public sealed class ValueObjectConstructorTests
     [InlineData(typeof(SetDescription), SetConstraints.DescriptionMaxLength, "Set.DescriptionTooLong")]
     [InlineData(typeof(CardTerm), ElementConstraints.TermMaxLength, "Element.TermTooLong")]
     [InlineData(typeof(CardDefinition), ElementConstraints.DefinitionMaxLength, "Element.DefinitionTooLong")]
-    [InlineData(typeof(TextInputQuestion), ElementConstraints.QuestionMaxLength, "Element.QuestionTooLong")]
+    [InlineData(typeof(ElementQuestion), ElementConstraints.QuestionMaxLength, "Element.QuestionTooLong")]
     [InlineData(typeof(AcceptedAnswer), ElementConstraints.AcceptedAnswerMaxLength, "Element.AnswerTooLong")]
     public void Constructor_TooLongTextValue_ThrowsRuleCode(Type type, int maxLength, string code)
     {
@@ -42,7 +42,7 @@ public sealed class ValueObjectConstructorTests
 
     [Theory]
     [InlineData(typeof(SetDescription))]
-    [InlineData(typeof(TextInputQuestion))]
+    [InlineData(typeof(ElementQuestion))]
     [InlineData(typeof(AcceptedAnswer))]
     [InlineData(typeof(CardTerm))]
     [InlineData(typeof(CardDefinition))]
@@ -91,8 +91,8 @@ public sealed class ValueObjectConstructorTests
     {
         var ctor = FindConstructor(
             typeof(TextInputPayload),
-            typeof(TextInputQuestion), typeof(IReadOnlyList<AcceptedAnswer>), typeof(TextInputMatchingRule));
-        var question = TextInputQuestion.Create("Вопрос").Value;
+            typeof(ElementQuestion), typeof(IReadOnlyList<AcceptedAnswer>), typeof(TextInputMatchingRule));
+        var question = ElementQuestion.Create("Вопрос").Value;
         List<AcceptedAnswer> noAnswers = [];
         var tenAnswers = Enumerable.Range(1, 10).Select(index => AcceptedAnswer.Create(index.ToString()).Value).ToList();
 
@@ -100,6 +100,45 @@ public sealed class ValueObjectConstructorTests
         Assert.IsType<InvalidOperationException>(Invoke(ctor, question, noAnswers, TextInputMatchingRule.IgnoreCase));
         Assert.IsType<InvalidOperationException>(Invoke(ctor, question, tenAnswers, TextInputMatchingRule.IgnoreCase));
         Assert.IsType<InvalidOperationException>(Invoke(ctor, question, noAnswers, (TextInputMatchingRule)42));
+    }
+
+    [Fact]
+    public void NumberValue_Constructor_ThrowsOnDigitsOutsideLimits()
+    {
+        var ctor = FindConstructor(typeof(NumberValue), typeof(decimal));
+
+        var tooManyIntegerDigits = Invoke(ctor, 1234567890m);
+        Assert.Contains(
+            SetsDomainErrors.Element.ValueInvalid(ElementConstraints.ValueIntegerDigitsMax + 1, 0).Code,
+            Assert.IsType<InvalidOperationException>(tooManyIntegerDigits).Message);
+
+        var tooManyFractionDigits = Invoke(ctor, 1.00001m);
+        Assert.Contains(
+            SetsDomainErrors.Element.ValueInvalid(1, ElementConstraints.ValueFractionDigitsMax + 1).Code,
+            Assert.IsType<InvalidOperationException>(tooManyFractionDigits).Message);
+    }
+
+    [Fact]
+    public void Tolerance_Constructor_ThrowsOnBrokenValue()
+    {
+        var ctor = FindConstructor(typeof(Tolerance), typeof(ToleranceType), typeof(decimal));
+
+        Assert.IsType<InvalidOperationException>(Invoke(ctor, ToleranceType.Absolute, -0.1m));
+        Assert.IsType<InvalidOperationException>(Invoke(ctor, ToleranceType.Percent, 101m));
+        Assert.IsType<InvalidOperationException>(Invoke(ctor, (ToleranceType)42, 0m));
+    }
+
+    [Fact]
+    public void NumberInputPayload_Constructor_ThrowsOnUndefinedToleranceType()
+    {
+        var ctor = FindConstructor(
+            typeof(NumberInputPayload), typeof(ElementQuestion), typeof(NumberValue?), typeof(Tolerance));
+        var question = ElementQuestion.Create("Сколько?").Value;
+        var undefinedTolerance = default(Tolerance);
+
+        var exception = Assert.IsType<InvalidOperationException>(Invoke(ctor, question, null, undefinedTolerance));
+
+        Assert.Contains(SetsDomainErrors.Element.ToleranceTypeInvalid.Code, exception.Message);
     }
 
     private static Exception InvokeTextConstructor(Type type, string? value)

@@ -65,6 +65,26 @@ public sealed class ElementResponseJsonConverterTests
     }
 
     [Fact]
+    public void Roundtrip_NumberInput_KeepsTypeValueAndTolerance()
+    {
+        var element = NumberInputElement.Create(
+            SetId.New(),
+            Position.Create("0|hzzzzz:").Value,
+            NumberInputPayload.Create("Сколько?", 3.1400m, ToleranceType.Percent, 1.0m).Value,
+            DateTimeOffset.UtcNow).Value;
+
+        var json = JsonSerializer.Serialize(ElementResponse.From(element), Web);
+        var restored = JsonSerializer.Deserialize<ElementResponse>(json, Web);
+
+        var numberInput = Assert.IsType<NumberInputResponse>(restored);
+        Assert.Equal(ElementTypes.NumberInput, JsonDocument.Parse(json).RootElement.GetProperty("type").GetString());
+        Assert.Equal("Сколько?", numberInput.Payload.Question);
+        Assert.Equal(3.14m, numberInput.Payload.Value);
+        Assert.Equal("Percent", numberInput.Payload.Tolerance.Type);
+        Assert.Equal(1m, numberInput.Payload.Tolerance.Value);
+    }
+
+    [Fact]
     public void Read_UnknownType_ThrowsJsonException()
     {
         const string json = """{"type":"number-input","payload":{}}""";

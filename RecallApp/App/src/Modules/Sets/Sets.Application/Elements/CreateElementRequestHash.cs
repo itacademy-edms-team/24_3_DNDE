@@ -31,6 +31,14 @@ public static class CreateElementRequestHash
     public static string Compute(TextInputPayload payload) =>
         Compute(ElementTypes.TextInput, TextInputPayloadResponse.From(payload));
 
+    /// <summary>
+    /// Вычисляет хеш канонического представления команды создания элемента «ввод числа».
+    /// </summary>
+    /// <param name="payload">Разобранное содержимое элемента.</param>
+    /// <returns>SHA-256 в hex-представлении - ключ сравнения тел запросов.</returns>
+    public static string Compute(NumberInputPayload payload) =>
+        Compute(ElementTypes.NumberInput, NumberInputPayloadResponse.From(payload));
+
     private static string Compute<TPayload>(string type, TPayload payload)
     {
         var canonical = string.Join('|', type, JsonSerializer.Serialize(payload, ElementJson.Contract));

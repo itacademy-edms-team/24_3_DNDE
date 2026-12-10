@@ -40,6 +40,20 @@ describe("restCodeMessages", () => {
     }
   });
 
+  it("has a message for every NumberInput element code", () => {
+    const codes = [
+      "Element.QuestionTooLong",
+      "Element.ValueInvalid",
+      "Element.ToleranceTypeInvalid",
+      "Element.ToleranceInvalid",
+      "Element.PayloadInvalid",
+    ];
+
+    for (const code of codes) {
+      expect(restCodeMessage(code), code).not.toBeNull();
+    }
+  });
+
   // Конфликт версии: редактор выбирает реакцию по коду, поэтому константы и словарь не расходятся.
   it("has a message for every version conflict code", () => {
     expect(ELEMENT_STALE_VERSION_CODE).toBe("Element.StaleVersion");

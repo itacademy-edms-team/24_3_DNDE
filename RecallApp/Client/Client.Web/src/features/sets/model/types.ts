@@ -68,10 +68,19 @@ export interface ElementImages {
 }
 
 /** Известные типы элементов. Новый тип = добавить значение, вариант в Element и сегмент адреса в api/elements.ts. */
-export type ElementType = "flashcard" | "TextInput";
+export type ElementType = "flashcard" | "TextInput" | "NumberInput";
 
 /** Правило сверки текстового ответа с эталонами (TextInputPayload.matchingRule). */
 export type TextInputMatchingRule = "ignoreCase" | "exact";
+
+/** Вид допуска числового ответа (NumberInputPayload.tolerance.type). */
+export type ToleranceType = "Absolute" | "Percent";
+
+/** Допуск: окно вокруг эталона, внутри которого ответ считается верным (граница включительна). */
+export interface Tolerance {
+  type: ToleranceType;
+  value: number;
+}
 
 /** Общие поля элемента, одинаковые для всех типов. */
 interface ElementBase {
@@ -109,11 +118,24 @@ export interface TextInputElement extends ElementBase {
   payload: TextInputPayload;
 }
 
+/** Payload элемента «ввод числа»: вопрос, эталонное число (null - заглушка) и допуск. */
+export interface NumberInputPayload {
+  question: string;
+  value: number | null;
+  tolerance: Tolerance;
+}
+
+/** Элемент «ввод числа»: ответ сверяется с эталоном в пределах допуска, сверку делает сервер. */
+export interface NumberInputElement extends ElementBase {
+  type: "NumberInput";
+  payload: NumberInputPayload;
+}
+
 /**
  * Элемент набора в ответе API — размеченное объединение по `type`.
  * Потребитель сужает по `element.type`; новый тип = новый вариант + ветки в dispatch-точках.
  */
-export type Element = FlashcardElement | TextInputElement;
+export type Element = FlashcardElement | TextInputElement | NumberInputElement;
 
 /** Страница элементов (keyset-пагинация). */
 export interface ElementsPage {
@@ -136,13 +158,21 @@ export interface TextInputPayloadInput {
   matchingRule?: TextInputMatchingRule;
 }
 
+/** Payload элемента «ввод числа» в теле запроса: value - JSON-число или null (заглушка), допуск обязателен. */
+export interface NumberInputPayloadInput {
+  question: string;
+  value: number | null;
+  tolerance: Tolerance;
+}
+
 /** Тело запроса элемента - размеченное объединение по типу.
  * POST и PUT идут на маршрут своего типа (.../elements/flashcards, .../elements/text-inputs):
  * тип задаётся сегментом адреса, в теле только содержимое.
  * Новый тип = добавить значение + вариант сюда. */
 export type CreateElementInput =
   | { type: "flashcard"; payload: FlashcardPayloadInput }
-  | { type: "TextInput"; payload: TextInputPayloadInput };
+  | { type: "TextInput"; payload: TextInputPayloadInput }
+  | { type: "NumberInput"; payload: NumberInputPayloadInput };
 
 /**
  * Тело PUT .../elements/{тип}/{elementId} и DELETE .../elements/{elementId}.
@@ -151,4 +181,9 @@ export type CreateElementInput =
  */
 export type UpdateElementInput =
   | { type: "flashcard"; payload: FlashcardPayloadInput; updatedAt?: string }
-  | { type: "TextInput"; payload: TextInputPayloadInput; updatedAt?: string };
+  | { type: "TextInput"; payload: TextInputPayloadInput; updatedAt?: string }
+  | {
+      type: "NumberInput";
+      payload: NumberInputPayloadInput;
+      updatedAt?: string;
+    };

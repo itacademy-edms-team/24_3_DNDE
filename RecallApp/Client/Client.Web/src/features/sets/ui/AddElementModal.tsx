@@ -12,6 +12,10 @@ const ELEMENT_TYPES = {
     title: "Ввод текстового ответа",
     description: "Вопрос и эталоны с правилом сравнения",
   },
+  NumberInput: {
+    title: "Ввод числа",
+    description: "Вопрос, эталонное число и допуск",
+  },
 } satisfies Record<ElementType, { title: string; description: string }>;
 
 const elementTypes = Object.entries(ELEMENT_TYPES) as [

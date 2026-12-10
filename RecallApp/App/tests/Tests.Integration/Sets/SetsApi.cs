@@ -14,6 +14,8 @@ internal static class SetsApi
 
     public const string TextInputType = "TextInput";
 
+    public const string NumberInputType = "NumberInput";
+
     public static HttpClient CreateUserClient(this AppFactory factory)
     {
         var client = factory.CreateClient();
@@ -27,6 +29,8 @@ internal static class SetsApi
     public static string FlashcardsUrl(Guid setId) => $"{ElementsUrl(setId)}/flashcards";
 
     public static string TextInputsUrl(Guid setId) => $"{ElementsUrl(setId)}/text-inputs";
+
+    public static string NumberInputsUrl(Guid setId) => $"{ElementsUrl(setId)}/number-inputs";
 
     public static Guid IdOf(JsonElement item) => item.GetProperty("id").GetGuid();
 

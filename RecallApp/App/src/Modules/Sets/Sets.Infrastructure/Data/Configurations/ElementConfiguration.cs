@@ -38,7 +38,8 @@ internal sealed class ElementConfiguration : IEntityTypeConfiguration<Element>
         builder.Property<string>("type").HasMaxLength(32);
         builder.HasDiscriminator<string>("type")
             .HasValue<FlashcardElement>(ElementTypes.Flashcard)
-            .HasValue<TextInputElement>(ElementTypes.TextInput);
+            .HasValue<TextInputElement>(ElementTypes.TextInput)
+            .HasValue<NumberInputElement>(ElementTypes.NumberInput);
 
         // Строки сортируются побайтово (COLLATE "C"), чтобы правильно работало сравнение
         builder.Property(element => element.Position)
@@ -96,4 +97,16 @@ internal sealed class TextInputElementConfiguration : IEntityTypeConfiguration<T
             .HasColumnName("payload")
             .HasColumnType("jsonb")
             .HasConversion(PayloadConverters.TextInputPayloadConverter);
+}
+
+/// <summary>
+/// Настраивает хранение содержимого элемента «ввод числа» в столбце <c>payload</c>.
+/// </summary>
+internal sealed class NumberInputElementConfiguration : IEntityTypeConfiguration<NumberInputElement>
+{
+    public void Configure(EntityTypeBuilder<NumberInputElement> builder) =>
+        builder.Property(element => element.Payload)
+            .HasColumnName("payload")
+            .HasColumnType("jsonb")
+            .HasConversion(PayloadConverters.NumberInputPayloadConverter);
 }
