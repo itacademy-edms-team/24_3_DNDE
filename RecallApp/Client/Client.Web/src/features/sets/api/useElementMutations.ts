@@ -36,7 +36,10 @@ export function useCreateElement(setId: string) {
   });
 }
 
-export function useUpdateElement(setId: string) {
+export function useUpdateElement(
+  setId: string,
+  options?: { meta?: Record<string, unknown> },
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -47,14 +50,24 @@ export function useUpdateElement(setId: string) {
       input: UpdateElementInput;
     }) => updateElement(setId, elementId, input),
     onSuccess: () => invalidateElements(queryClient, setId),
+    meta: options?.meta,
   });
 }
 
-export function useDeleteElement(setId: string) {
+/**
+ * Удаление: версия элемента уходит в теле, сервер сверяет её (409 Element.StaleVersion).
+ * `meta` - флаги мутации для глобального слоя ошибок (например, заглушить тост конфликта).
+ */
+export function useDeleteElement(
+  setId: string,
+  options?: { meta?: Record<string, unknown> },
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (elementId: string) => deleteElement(setId, elementId),
+    mutationFn: (input: { elementId: string; updatedAt?: string }) =>
+      deleteElement(setId, input),
     onSuccess: () => invalidateElements(queryClient, setId),
+    meta: options?.meta,
   });
 }
 

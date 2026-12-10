@@ -1,4 +1,13 @@
 /**
+ * Конфликт версии элемента: в другом окне элемент изменился.
+ * Редактор реагирует сам (баннер на карточке), поэтому для его мутаций этот код заглушает глобальный тост.
+ */
+export const ELEMENT_STALE_VERSION_CODE = "Element.StaleVersion";
+
+/** Конфликт версии набора: глобальный слой показывает текст и обновляет список. */
+export const SET_STALE_VERSION_CODE = "Set.StaleVersion";
+
+/**
  * Коды ошибок бэкенда, для которых есть текст на человеческом языке.
  * Ключ - problem.title.
  * Происхождение ошибки приходит отдельно, в problem.source.
@@ -21,21 +30,28 @@ export const restCodeMessages: Record<string, string> = {
   "Set.TitleRequired": "Укажите название набора.",
   "Set.TitleTooLong": "Название набора слишком длинное.",
   "Set.DescriptionTooLong": "Описание набора слишком длинное.",
+  "Set.StaleVersion":
+    "Набор изменён в другом окне. Повторите действие, чтобы перезаписать, или закройте окно, чтобы оставить версию сервера.",
+  "Set.ElementLimitReached":
+    "В наборе достигнут предел числа элементов (1000). Новые добавить нельзя.",
+  "Set.IdInvalid": "Некорректный идентификатор набора.",
+  "Set.PayloadInvalid": "Неверный формат запроса.",
   // Домен Sets — элементы
   "Element.NotFound": "Элемент не найден.",
   "Element.TermRequired": "Укажите термин.",
   "Element.TermTooLong": "Термин слишком длинный.",
   "Element.DefinitionRequired": "Укажите определение.",
   "Element.DefinitionTooLong": "Определение слишком длинное.",
-  "Element.TypeUnsupported": "Тип элемента не поддерживается.",
   "Element.PayloadInvalid": "Неверный формат содержимого элемента.",
+  "Element.TypeMismatch":
+    "Тип элемента не совпадает с адресом. Обновите страницу.",
+  "Element.IdInvalid": "Некорректный идентификатор элемента.",
+  [ELEMENT_STALE_VERSION_CODE]: "Элемент изменён в другом окне.",
   "Element.QuestionTooLong": "Вопрос слишком длинный.",
   "Element.AnswerCountInvalid":
     "У элемента должен быть хотя бы один эталон (не больше девяти).",
   "Element.AnswerTooLong": "Эталон слишком длинный.",
   "Element.MatchingRuleInvalid": "Неизвестное правило сверки ответа.",
-  "Element.PayloadTypeConflict":
-    "Содержимое не соответствует типу элемента. Обновите страницу.",
   "Element.OrderNeighboursRequired":
     "Не удалось определить, куда перенести элемент.",
   "Element.OrderInvalid": "Некорректные соседи для перестановки.",

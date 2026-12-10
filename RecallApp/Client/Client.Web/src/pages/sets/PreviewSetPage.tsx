@@ -234,8 +234,10 @@ function FlipCard({ element, onPrev, onNext }: FlipCardProps) {
   };
 
   const faces = elementFaces(element);
-  const frontImage = element.images?.front?.display?.url;
-  const backImage = element.images?.back?.display?.url;
+  // Изображения есть только у флеш-карточки.
+  const images = element.type === "flashcard" ? element.images : null;
+  const frontImage = images?.front?.display?.url;
+  const backImage = images?.back?.display?.url;
 
   return (
     <div

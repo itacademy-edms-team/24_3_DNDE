@@ -1,4 +1,12 @@
-import { ActionIcon, Box, Card, Group, Menu } from "@mantine/core";
+import {
+  ActionIcon,
+  Box,
+  Button,
+  Card,
+  Group,
+  Menu,
+  Text,
+} from "@mantine/core";
 import { useSortable } from "@dnd-kit/sortable";
 import {
   ArrowDownIcon,
@@ -14,22 +22,50 @@ import type { FlashcardDraft } from "./flashcard";
 import type { TextInputDraft } from "./textInput";
 
 /**
+ * Состояние элемента, который уже есть на сервере.
+ * `updatedAt` - версия сервера: уходит с каждым изменением и удалением, чтобы сервер отверг
+ * правку поверх чужой (409 Element.StaleVersion).
+ */
+interface SavedCardState {
+  updatedAt: string;
+  /**
+   * Сервер ответил 409 StaleVersion: автосохранение остановлено, текст остаётся локальным,
+   * пока пользователь не выберет версию сервера или перезапись.
+   */
+  conflicted?: boolean;
+}
+
+/**
  * Карточка в редакторе - размеченное объединение по `type`.
+ * Черновик есть только у флеш-карточки (уходит на сервер, когда оба поля заполнены).
  * Новый тип = добавить вариант сюда + ветку в dispatch ниже + модуль полей типа.
  */
 export type EditorCard =
-  | {
+  | ({
       id: string;
-      isDraft: boolean;
+      isDraft: false;
       type: "flashcard";
       payload: FlashcardDraft;
-    }
-  | {
+    } & SavedCardState)
+  | { id: string; isDraft: true; type: "flashcard"; payload: FlashcardDraft }
+  | ({
       id: string;
-      isDraft: boolean;
+      isDraft: false;
       type: "TextInput";
       payload: TextInputDraft;
-    };
+    } & SavedCardState);
+
+/** Элемент, который уже есть на сервере. */
+export type SavedEditorCard = Extract<EditorCard, { isDraft: false }>;
+
+/** Действия по конфликту версий; обе кнопки блокируются, пока одна из них выполняется. */
+export interface ElementConflictActions {
+  resolving: "taking" | "overwriting" | null;
+  /** Заменить локальный текст версией сервера. */
+  onTakeServer: () => void;
+  /** Записать локальный текст поверх версии сервера (без проверки версии). */
+  onOverwrite: () => void;
+}
 
 interface ElementCardProps {
   card: EditorCard;
@@ -41,6 +77,8 @@ interface ElementCardProps {
   onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  /** Передаётся только для карточки с конфликтом версий: показывает баннер выбора. */
+  conflict?: ElementConflictActions;
 }
 
 /**
@@ -56,6 +94,7 @@ export function ElementCard({
   onDelete,
   onMoveUp,
   onMoveDown,
+  conflict,
 }: ElementCardProps) {
   const {
     attributes,
@@ -140,6 +179,37 @@ export function ElementCard({
           </Menu.Dropdown>
         </Menu>
       </Group>
+
+      {conflict && (
+        <Card withBorder color="yellow" padding="sm" mb="sm">
+          <Text fw={500} size="sm">
+            Изменён в другом окне
+          </Text>
+          <Text c="dimmed" size="sm" mt={4}>
+            На сервере другая версия. Содержимое доступно до перезагрузки
+            страницы - выберите, какую версию оставить.
+          </Text>
+          <Group gap="xs" mt="sm">
+            <Button
+              variant="default"
+              size="compact-sm"
+              loading={conflict.resolving === "taking"}
+              disabled={conflict.resolving !== null}
+              onClick={conflict.onTakeServer}
+            >
+              Взять версию сервера
+            </Button>
+            <Button
+              size="compact-sm"
+              loading={conflict.resolving === "overwriting"}
+              disabled={conflict.resolving !== null}
+              onClick={conflict.onOverwrite}
+            >
+              Перезаписать
+            </Button>
+          </Group>
+        </Card>
+      )}
 
       {card.type === "flashcard" ? (
         <FlashcardFields

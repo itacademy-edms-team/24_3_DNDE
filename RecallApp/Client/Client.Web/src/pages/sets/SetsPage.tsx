@@ -62,6 +62,13 @@ function SetsContent() {
 
   const items = data?.pages.flatMap((page) => page.items) ?? [];
 
+  // Модалки берут набор из списка по id, а не снимок на момент открытия: после конфликта версии
+  // (409 Set.StaleVersion) список обновляется, и повторное действие уходит уже с новой версией.
+  const currentSet = (snapshot: SetSummary): SetSummary | null =>
+    items.find((set) => set.id === snapshot.id) ?? null;
+  const editingSet = modal.kind === "edit" ? currentSet(modal.set) : null;
+  const deletingSet = deleting ? currentSet(deleting) : null;
+
   if (isPending) {
     return (
       <Center h="50vh">
@@ -127,15 +134,15 @@ function SetsContent() {
         </Center>
       )}
 
-      {modal.kind !== "closed" && (
+      {(modal.kind === "create" || editingSet) && (
         <SetFormModal
-          set={modal.kind === "edit" ? modal.set : null}
+          set={editingSet}
           onClose={() => setModal({ kind: "closed" })}
         />
       )}
       {quickOpen && <QuickCardModal onClose={() => setQuickOpen(false)} />}
-      {deleting && (
-        <DeleteSetModal set={deleting} onClose={() => setDeleting(null)} />
+      {deletingSet && (
+        <DeleteSetModal set={deletingSet} onClose={() => setDeleting(null)} />
       )}
     </Stack>
   );

@@ -34,7 +34,9 @@ describe("sets api", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     post.mockResolvedValue({ data: sampleSet } as AxiosResponse<SetSummary>);
-    get.mockResolvedValue({ data: { items: [], nextCursor: null } } as AxiosResponse<unknown>);
+    get.mockResolvedValue({
+      data: { items: [], nextCursor: null },
+    } as AxiosResponse<unknown>);
     put.mockResolvedValue({ data: sampleSet } as AxiosResponse<SetSummary>);
     del.mockResolvedValue({} as AxiosResponse<unknown>);
   });
@@ -69,11 +71,34 @@ describe("sets api", () => {
 
   it("updateSet puts the full body to /sets/{id}", async () => {
     await updateSet("s1", { title: "New", description: "D" });
-    expect(put).toHaveBeenCalledWith("/sets/s1", { title: "New", description: "D" });
+    expect(put).toHaveBeenCalledWith("/sets/s1", {
+      title: "New",
+      description: "D",
+    });
   });
 
-  it("deleteSet deletes /sets/{id}", async () => {
-    await deleteSet("s1");
-    expect(del).toHaveBeenCalledWith("/sets/s1");
+  it("updateSet passes the version the client worked with", async () => {
+    await updateSet("s1", {
+      title: "New",
+      description: "D",
+      updatedAt: sampleSet.updatedAt,
+    });
+    expect(put).toHaveBeenCalledWith("/sets/s1", {
+      title: "New",
+      description: "D",
+      updatedAt: sampleSet.updatedAt,
+    });
+  });
+
+  it("deleteSet deletes /sets/{id} and sends the version as the body", async () => {
+    await deleteSet({ id: "s1", updatedAt: sampleSet.updatedAt });
+    expect(del).toHaveBeenCalledWith("/sets/s1", {
+      data: { updatedAt: sampleSet.updatedAt },
+    });
+  });
+
+  it("deleteSet sends no body when the version is not given", async () => {
+    await deleteSet({ id: "s1" });
+    expect(del).toHaveBeenCalledWith("/sets/s1", {});
   });
 });

@@ -11,6 +11,7 @@ interface DeleteSetModalProps {
 /**
  * Подтверждение удаления набора. Монтируется только когда открыта.
  * Ошибку удаления показывает глобальный тост (MutationCache) - модалку не закрываем, можно повторить.
+ * Удаление сверяет версию набора: набор изменился в другом окне - 409, список обновится, повтор пройдёт.
  */
 export function DeleteSetModal({ set, onClose }: DeleteSetModalProps) {
   const del = useDeleteSet();
@@ -19,7 +20,8 @@ export function DeleteSetModal({ set, onClose }: DeleteSetModalProps) {
     <Modal opened onClose={onClose} title="Удалить набор?" centered>
       <Stack gap="md">
         <Text size="sm">
-          Набор «{set.title}» и все его элементы будут удалены. Это действие нельзя отменить.
+          Набор «{set.title}» и все его элементы будут удалены. Это действие
+          нельзя отменить.
         </Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
@@ -28,7 +30,12 @@ export function DeleteSetModal({ set, onClose }: DeleteSetModalProps) {
           <Button
             color="red"
             loading={del.isPending}
-            onClick={() => del.mutate(set.id, { onSuccess: onClose })}
+            onClick={() =>
+              del.mutate(
+                { id: set.id, updatedAt: set.updatedAt },
+                { onSuccess: onClose },
+              )
+            }
           >
             Удалить
           </Button>

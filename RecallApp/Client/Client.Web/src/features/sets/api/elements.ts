@@ -2,6 +2,7 @@ import { apiClient } from "@/shared/api/clients/apiClient";
 import type {
   CreateElementInput,
   Element,
+  ElementType,
   ElementsPage,
   UpdateElementInput,
 } from "@/features/sets/model/types";
@@ -41,14 +42,28 @@ export async function listAllElements(
   return items;
 }
 
-/** Создание элемента (POST .../elements, Idempotency-Key обязателен). */
+/** Сегмент маршрута по типу элемента: у каждого типа свой маршрут (онтология Sets §8). */
+const TYPE_SEGMENTS: Record<ElementType, string> = {
+  flashcard: "flashcards",
+  TextInput: "text-inputs",
+};
+
+/** Добавляет в тело необязательную версию: без неё поле не уходит (сервер читает «версии нет»). */
+function withVersion<T extends object>(
+  payload: T,
+  updatedAt: string | undefined,
+): T & { updatedAt?: string } {
+  return updatedAt ? { ...payload, updatedAt } : payload;
+}
+
+/** Создание элемента (POST .../elements/{тип}, Idempotency-Key обязателен). */
 export async function createElement(
   setId: string,
   input: CreateElementInput,
 ): Promise<Element> {
   const { data } = await apiClient.post<Element>(
-    `/sets/${setId}/elements`,
-    input,
+    `/sets/${setId}/elements/${TYPE_SEGMENTS[input.type]}`,
+    input.payload,
     {
       headers: { "Idempotency-Key": crypto.randomUUID() },
     },
@@ -56,25 +71,28 @@ export async function createElement(
   return data;
 }
 
-/** Обновление содержимого элемента (PUT .../elements/{elementId}: только payload). */
+/** Изменение содержимого элемента (PUT .../elements/{тип}/{elementId}): тип задаёт адрес. */
 export async function updateElement(
   setId: string,
   elementId: string,
   input: UpdateElementInput,
 ): Promise<Element> {
   const { data } = await apiClient.put<Element>(
-    `/sets/${setId}/elements/${elementId}`,
-    input,
+    `/sets/${setId}/elements/${TYPE_SEGMENTS[input.type]}/${elementId}`,
+    withVersion(input.payload, input.updatedAt),
   );
   return data;
 }
 
-/** Удаление элемента (DELETE .../elements/{elementId}). */
+/** Удаление элемента (DELETE .../elements/{elementId}); версия - в теле, если передана. */
 export async function deleteElement(
   setId: string,
-  elementId: string,
+  input: { elementId: string; updatedAt?: string },
 ): Promise<void> {
-  await apiClient.delete(`/sets/${setId}/elements/${elementId}`);
+  await apiClient.delete(`/sets/${setId}/elements/${input.elementId}`, {
+    // Пустое тело сервер читает как «версии нет»: шлём тело только с версией.
+    ...(input.updatedAt ? { data: { updatedAt: input.updatedAt } } : {}),
+  });
 }
 
 /**

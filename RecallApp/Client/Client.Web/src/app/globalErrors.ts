@@ -1,11 +1,9 @@
 import { canRedirectToLogin, markLoginRedirect } from "@/features/session/model/authRedirectGuard";
 import { loginUrl } from "@/features/session/model/sessionUrls";
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { isSilentMutationError, type MutationMeta } from "@/shared/api/errors/mutationMeta";
 import { notifyError } from "@/shared/api/errors/notifyError";
 import { router } from "./router";
-
-/** Флаг мутации: ошибки показывает сам компонент, глобальный тост не нужен. Пример: `meta: { silent: true }`. */
-export const SILENT_MUTATION = "silent";
 
 /** Защита от цикла: один раз инициированный переход на вход не повторяем. */
 let redirecting = false;
@@ -42,16 +40,16 @@ export function handleQueryError(error: unknown): void {
 /**
  * Ошибка мутации (изменение). Показывается тостом из одной точки - компоненту не нужно
  * хранить текст ошибки. Исключения: потеря сессии (переход на вход), ошибки полей
- * (остаются у полей формы) и мутации с `meta: { silent: true }`.
+ * (остаются у полей формы) и мутации с флагом `silent` (все ошибки или отдельные коды) - mutationMeta.ts.
  */
 export function handleMutationError(
   error: unknown,
   _variables: unknown,
   _context: unknown,
-  mutation: { meta?: Record<string, unknown> },
+  mutation: MutationMeta,
 ): void {
   console.error("Mutation failed", error);
   if (redirectToLoginIfUnauthenticated(error)) return;
-  if (mutation.meta?.[SILENT_MUTATION] === true) return;
+  if (isSilentMutationError(mutation.meta, toErrorView(error).code)) return;
   notifyError(error);
 }

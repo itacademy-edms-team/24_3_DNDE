@@ -98,9 +98,11 @@ export function SetFormModal({ set, onClose }: SetFormModalProps) {
       return;
     }
     setFieldErrors({});
+    // Версия набора уходит с сохранением: в другом окне набор менялся - 409 Set.StaleVersion.
     const input = {
       title: title.trim(),
       description: description.trim() || null,
+      updatedAt: set?.updatedAt,
     };
     if (set) update.mutate({ id: set.id, input }, { onSuccess: onClose });
     else create.mutate(input, { onSuccess: onClose });

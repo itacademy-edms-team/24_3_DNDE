@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { restCodeMessage, restCodeMessages } from "./restCodes";
+import {
+  ELEMENT_STALE_VERSION_CODE,
+  restCodeMessage,
+  restCodeMessages,
+  SET_STALE_VERSION_CODE,
+} from "./restCodes";
 
 describe("restCodeMessages", () => {
   // Коды BFF/монолита: PascalCase-сегменты; доменные коды - через точку (<Сущность>.<Правило>).
@@ -27,11 +32,26 @@ describe("restCodeMessages", () => {
       "Element.AnswerCountInvalid",
       "Element.AnswerTooLong",
       "Element.MatchingRuleInvalid",
-      "Element.PayloadTypeConflict",
+      "Element.PayloadInvalid",
     ];
 
     for (const code of codes) {
       expect(restCodeMessage(code), code).not.toBeNull();
     }
+  });
+
+  // Конфликт версии: редактор выбирает реакцию по коду, поэтому константы и словарь не расходятся.
+  it("has a message for every version conflict code", () => {
+    expect(ELEMENT_STALE_VERSION_CODE).toBe("Element.StaleVersion");
+    expect(SET_STALE_VERSION_CODE).toBe("Set.StaleVersion");
+    expect(restCodeMessage(ELEMENT_STALE_VERSION_CODE)).not.toBeNull();
+    expect(restCodeMessage(SET_STALE_VERSION_CODE)).not.toBeNull();
+    expect(restCodeMessage("Set.ElementLimitReached")).not.toBeNull();
+  });
+
+  // Коды, которых больше нет на сервере, не должны оставаться в словаре мёртвым грузом.
+  it("has no messages for the removed element codes", () => {
+    expect(restCodeMessage("Element.TypeUnsupported")).toBeNull();
+    expect(restCodeMessage("Element.PayloadTypeConflict")).toBeNull();
   });
 });

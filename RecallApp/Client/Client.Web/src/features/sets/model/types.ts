@@ -30,10 +30,20 @@ export interface CreateSetInput {
   description: string | null;
 }
 
-/** Тело PUT /api/sets/{id}: полная замена названия и описания. */
+/**
+ * Тело PUT /api/sets/{id}: полная замена названия и описания.
+ * `updatedAt` - версия набора, с которой работал клиент: если сервер уже знает более позднюю,
+ * ответит 409 Set.StaleVersion. Без поля версия не сверяется.
+ */
 export interface UpdateSetInput {
   title: string | null;
   description: string | null;
+  updatedAt?: string;
+}
+
+/** Тело DELETE /api/sets/{id}: необязательная версия набора (та же проверка, что в UpdateSetInput). */
+export interface DeleteSetInput {
+  updatedAt?: string;
 }
 
 // ===== Элементы =====
@@ -57,7 +67,7 @@ export interface ElementImages {
   back?: ElementSideImages;
 }
 
-/** Известные типы элементов. Новый тип = добавить значение + вариант в Element/ElementPayloadInput. */
+/** Известные типы элементов. Новый тип = добавить значение, вариант в Element и сегмент адреса в api/elements.ts. */
 export type ElementType = "flashcard" | "TextInput";
 
 /** Правило сверки текстового ответа с эталонами (TextInputPayload.matchingRule). */
@@ -66,9 +76,9 @@ export type TextInputMatchingRule = "ignoreCase" | "exact";
 /** Общие поля элемента, одинаковые для всех типов. */
 interface ElementBase {
   id: string;
-  images: ElementImages | null;
-  createdAt: string;
+  /** Версия элемента: уходит с изменением и удалением для проверки версии (409 Element.StaleVersion). */
   updatedAt: string;
+  createdAt: string;
 }
 
 /** Payload флеш-карточки в ответе API (frontImageId/backImageId всегда присутствуют). */
@@ -79,10 +89,11 @@ export interface FlashcardPayload {
   backImageId: string | null;
 }
 
-/** Элемент-флеш-карточка. */
+/** Элемент-флеш-карточка: единственный тип с изображениями (null - изображений нет). */
 export interface FlashcardElement extends ElementBase {
   type: "flashcard";
   payload: FlashcardPayload;
+  images: ElementImages | null;
 }
 
 /** Payload элемента «ввод текстового ответа»: вопрос, эталоны (1–9, могут быть пустыми) и правило сверки. */
@@ -125,16 +136,19 @@ export interface TextInputPayloadInput {
   matchingRule?: TextInputMatchingRule;
 }
 
-/** Payload в теле запроса — объединение по типам элементов. */
-export type ElementPayloadInput = FlashcardPayloadInput | TextInputPayloadInput;
+/** Тело запроса элемента - размеченное объединение по типу.
+ * POST и PUT идут на маршрут своего типа (.../elements/flashcards, .../elements/text-inputs):
+ * тип задаётся сегментом адреса, в теле только содержимое.
+ * Новый тип = добавить значение + вариант сюда. */
+export type CreateElementInput =
+  | { type: "flashcard"; payload: FlashcardPayloadInput }
+  | { type: "TextInput"; payload: TextInputPayloadInput };
 
-/** Тело POST /api/sets/{setId}/elements. */
-export interface CreateElementInput {
-  type: ElementType;
-  payload: ElementPayloadInput;
-}
-
-/** Тело PUT /api/sets/{setId}/elements/{elementId}: тип неизменяем, только payload. */
-export interface UpdateElementInput {
-  payload: ElementPayloadInput;
-}
+/**
+ * Тело PUT .../elements/{тип}/{elementId} и DELETE .../elements/{elementId}.
+ * `updatedAt` - версия элемента, с которой работал клиент: более поздняя версия на сервере
+ * даёт 409 Element.StaleVersion. Без поля версия не сверяется (перезапись поверх чужой правки).
+ */
+export type UpdateElementInput =
+  | { type: "flashcard"; payload: FlashcardPayloadInput; updatedAt?: string }
+  | { type: "TextInput"; payload: TextInputPayloadInput; updatedAt?: string };

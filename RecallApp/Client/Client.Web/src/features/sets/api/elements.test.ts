@@ -6,14 +6,23 @@ vi.mock("@/shared/api/clients/apiClient", () => ({
 }));
 
 import { apiClient } from "@/shared/api/clients/apiClient";
-import { moveElement } from "./elements";
+import {
+  createElement,
+  deleteElement,
+  moveElement,
+  updateElement,
+} from "./elements";
 
 const post = vi.mocked(apiClient.post);
+const put = vi.mocked(apiClient.put);
+const del = vi.mocked(apiClient.delete);
 
 describe("elements api", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     post.mockResolvedValue({ data: {} } as AxiosResponse<unknown>);
+    put.mockResolvedValue({ data: {} } as AxiosResponse<unknown>);
+    del.mockResolvedValue({} as AxiosResponse<unknown>);
   });
 
   it("moveElement posts the neighbours to /elements/{id}/move", async () => {
@@ -32,5 +41,76 @@ describe("elements api", () => {
       previousId: null,
       nextId: "e2",
     });
+  });
+
+  // У каждого типа свой маршрут, тип - сегмент адреса, в теле только содержимое.
+  it("createElement posts the flat payload to the route of its type", async () => {
+    await createElement("s1", {
+      type: "flashcard",
+      payload: { term: "кот", definition: "cat" },
+    });
+    expect(post).toHaveBeenLastCalledWith(
+      "/sets/s1/elements/flashcards",
+      { term: "кот", definition: "cat" },
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "Idempotency-Key": expect.any(String),
+        }),
+      }),
+    );
+
+    await createElement("s1", {
+      type: "TextInput",
+      payload: { question: "Вопрос", acceptedAnswers: ["ответ"] },
+    });
+    expect(post).toHaveBeenLastCalledWith(
+      "/sets/s1/elements/text-inputs",
+      { question: "Вопрос", acceptedAnswers: ["ответ"] },
+      expect.anything(),
+    );
+  });
+
+  it("updateElement puts the content and the version to the route of its type", async () => {
+    await updateElement("s1", "e1", {
+      type: "flashcard",
+      payload: { term: "кот", definition: "cat" },
+      updatedAt: "2026-12-10T10:00:00.000000+00:00",
+    });
+
+    expect(put).toHaveBeenCalledWith("/sets/s1/elements/flashcards/e1", {
+      term: "кот",
+      definition: "cat",
+      updatedAt: "2026-12-10T10:00:00.000000+00:00",
+    });
+  });
+
+  // Перезапись поверх чужой правки: без версии сервер не сверяет.
+  it("updateElement omits updatedAt when it is not given", async () => {
+    await updateElement("s1", "e1", {
+      type: "TextInput",
+      payload: { question: "Вопрос", acceptedAnswers: ["ответ"] },
+    });
+
+    expect(put).toHaveBeenCalledWith("/sets/s1/elements/text-inputs/e1", {
+      question: "Вопрос",
+      acceptedAnswers: ["ответ"],
+    });
+  });
+
+  it("deleteElement sends the version as the body", async () => {
+    await deleteElement("s1", {
+      elementId: "e1",
+      updatedAt: "2026-12-10T10:00:00.000000+00:00",
+    });
+
+    expect(del).toHaveBeenCalledWith("/sets/s1/elements/e1", {
+      data: { updatedAt: "2026-12-10T10:00:00.000000+00:00" },
+    });
+  });
+
+  it("deleteElement sends no body when the version is not given", async () => {
+    await deleteElement("s1", { elementId: "e1" });
+
+    expect(del).toHaveBeenCalledWith("/sets/s1/elements/e1", {});
   });
 });

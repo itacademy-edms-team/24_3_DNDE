@@ -5,6 +5,7 @@ import { render } from "vitest-browser-react";
 import { ErrorState } from "./ErrorState";
 
 const networkError = {
+  code: null,
   message: "Нет соединения с сервером. Проверьте сеть и попробуйте ещё раз.",
   fieldErrors: {},
   retryable: true,
@@ -12,6 +13,7 @@ const networkError = {
 };
 
 const notFound = {
+  code: "Set.NotFound",
   message: "Набор не найден.",
   fieldErrors: {},
   retryable: false,
