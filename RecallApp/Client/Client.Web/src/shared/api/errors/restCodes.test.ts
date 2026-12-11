@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ELEMENT_ANSWER_INVALID_CODE,
   ELEMENT_STALE_VERSION_CODE,
   restCodeMessage,
   restCodeMessages,
@@ -61,6 +62,13 @@ describe("restCodeMessages", () => {
     expect(restCodeMessage(ELEMENT_STALE_VERSION_CODE)).not.toBeNull();
     expect(restCodeMessage(SET_STALE_VERSION_CODE)).not.toBeNull();
     expect(restCodeMessage("Set.ElementLimitReached")).not.toBeNull();
+  });
+
+  // Ошибка ответа показывается у поля проверки: карточка реагирует по коду, текст берёт из словаря.
+  it("has a message for every answer check code", () => {
+    expect(ELEMENT_ANSWER_INVALID_CODE).toBe("Element.AnswerInvalid");
+    expect(restCodeMessage(ELEMENT_ANSWER_INVALID_CODE)).not.toBeNull();
+    expect(restCodeMessage("Element.NotAnswerable")).not.toBeNull();
   });
 
   // Коды, которых больше нет на сервере, не должны оставаться в словаре мёртвым грузом.

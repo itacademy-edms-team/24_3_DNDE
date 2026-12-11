@@ -5,8 +5,8 @@ namespace Sets.Domain.Elements;
 /// </summary>
 /// <remarks>
 /// <para>Создаётся только элементом при сверке; недопустимых значений нет, поэтому отдельной фабрики нет.</para>
-/// <para><see cref="Reference"/> и <see cref="Deviation"/> - готовые тексты показа без привязки к культуре:
-/// числа записываются с точкой. Клиент показывает их как есть.</para>
+/// <para><see cref="Reference"/> и <see cref="Deviation"/> - готовые тексты показа:
+/// числа записываются с запятой. Клиент показывает их как есть.</para>
 /// </remarks>
 public sealed record AnswerVerdict
 {

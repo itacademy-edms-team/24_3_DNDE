@@ -8,6 +8,12 @@ export const ELEMENT_STALE_VERSION_CODE = "Element.StaleVersion";
 export const SET_STALE_VERSION_CODE = "Set.StaleVersion";
 
 /**
+ * Ответ не стал кандидатом для сверки (не число, превышена длина):
+ * проверка на карточке показывает его у поля, поэтому глобальный тост для этого кода заглушён.
+ */
+export const ELEMENT_ANSWER_INVALID_CODE = "Element.AnswerInvalid";
+
+/**
  * Коды ошибок бэкенда, для которых есть текст на человеческом языке.
  * Ключ - problem.title.
  * Происхождение ошибки приходит отдельно, в problem.source.
@@ -54,6 +60,9 @@ export const restCodeMessages: Record<string, string> = {
     "Эталон должен быть числом: до 9 цифр до запятой и до 4 после.",
   "Element.ToleranceTypeInvalid": "Неизвестный вид допуска.",
   "Element.ToleranceInvalid": "Допуск должен быть неотрицательным числом.",
+  [ELEMENT_ANSWER_INVALID_CODE]:
+    "Ответ не принят: число — до 9 цифр до запятой и 4 после, текст — до 49 символов.",
+  "Element.NotAnswerable": "Этот элемент проверяется без ввода ответа.",
   "Element.OrderNeighboursRequired":
     "Не удалось определить, куда перенести элемент.",
   "Element.OrderInvalid": "Некорректные соседи для перестановки.",

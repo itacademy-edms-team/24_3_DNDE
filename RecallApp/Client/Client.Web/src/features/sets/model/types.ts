@@ -143,6 +143,23 @@ export interface ElementsPage {
   nextCursor: string | null;
 }
 
+/** Степень совпадения ответа с эталоном (ElementVerdict.match): в JSON — строка. */
+export type AnswerMatch = "Rejected" | "Accepted" | "Exact";
+
+/**
+ * Итог проверки ответа (POST .../elements/{elementId}/check).
+ * Эталон приходит всегда; показывать ли его, решает потребитель.
+ */
+export interface ElementVerdict {
+  match: AnswerMatch;
+  /** `true` для всего, кроме `Rejected`. */
+  isPassed: boolean;
+  /** Эталон для показа после ответа; `null` — эталона нет (заглушка). */
+  reference: string | null;
+  /** Отклонение от эталонного числа; `null` — не считается. */
+  deviation: string | null;
+}
+
 /** Payload флеш-карточки в теле запроса: изображения необязательны. */
 export interface FlashcardPayloadInput {
   term: string;

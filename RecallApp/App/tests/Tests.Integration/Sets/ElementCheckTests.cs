@@ -39,7 +39,12 @@ public sealed class ElementCheckTests
             client, CheckUrl(setId, SetsApi.IdOf(element)), new { answer = "  париж " });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var verdict = await response.Content.ReadFromJsonAsync<ElementVerdict>();
+        // Степень совпадения уходит строкой: клиент разбирает ответ без знания C#-типов.
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("Accepted", document.RootElement.GetProperty("match").GetString());
+
+        var verdict = document.RootElement.Deserialize<ElementVerdict>(
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.Equal(AnswerMatch.Accepted, verdict!.Match);
         Assert.True(verdict.IsPassed);
         Assert.Equal("Париж / Paris", verdict.Reference);
@@ -60,8 +65,8 @@ public sealed class ElementCheckTests
         var verdict = await response.Content.ReadFromJsonAsync<ElementVerdict>();
         Assert.Equal(AnswerMatch.Rejected, verdict!.Match);
         Assert.False(verdict.IsPassed);
-        Assert.Equal("3.14 ± 0.02", verdict.Reference);
-        Assert.Equal("+0.06", verdict.Deviation);
+        Assert.Equal("3,14 ± 0,02", verdict.Reference);
+        Assert.Equal("+0,06", verdict.Deviation);
     }
 
     [DatabaseFact]
@@ -80,7 +85,7 @@ public sealed class ElementCheckTests
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var verdict = await response.Content.ReadFromJsonAsync<ElementVerdict>();
             Assert.Equal(AnswerMatch.Rejected, verdict!.Match);
-            Assert.Equal("3.14 ± 0", verdict.Reference);
+            Assert.Equal("3,14 ± 0", verdict.Reference);
         }
     }
 

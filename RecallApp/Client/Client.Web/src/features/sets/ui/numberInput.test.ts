@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { NumberInputPayload } from "@/features/sets/model/types";
 
-import { NO_VALUE_TEXT, numberInput, parseNumber } from "./numberInput";
+import { numberInput, parseNumber } from "./numberInput";
 
 const stub: NumberInputPayload = {
   question: "",
@@ -91,22 +91,7 @@ describe("numberInput", () => {
     expect(parseNumber("100", 100)).toBe(100);
   });
 
-  it("shows the value with tolerance or a fallback text in the preview", () => {
-    expect(
-      numberInput.disclosureText({
-        question: "q",
-        value: 3.14,
-        tolerance: { type: "Absolute", value: 0.02 },
-      }),
-    ).toBe("3,14 ± 0,02");
-    expect(
-      numberInput.disclosureText({
-        question: "q",
-        value: 200,
-        tolerance: { type: "Percent", value: 1 },
-      }),
-    ).toBe("200 ± 1 %");
-    expect(numberInput.disclosureText(stub)).toBe(NO_VALUE_TEXT);
+  it("replaces an empty question with a fallback text", () => {
     expect(numberInput.faceText("")).toBe("Вопрос не задан");
     expect(numberInput.faceText("Сколько?")).toBe("Сколько?");
   });

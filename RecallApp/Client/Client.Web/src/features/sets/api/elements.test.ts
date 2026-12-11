@@ -7,6 +7,7 @@ vi.mock("@/shared/api/clients/apiClient", () => ({
 
 import { apiClient } from "@/shared/api/clients/apiClient";
 import {
+  checkElementAnswer,
   createElement,
   deleteElement,
   moveElement,
@@ -89,6 +90,24 @@ describe("elements api", () => {
       },
       expect.anything(),
     );
+  });
+
+  // Проверка в предпросмотре: маршрут общий для проверяемых типов, ответ уходит как есть.
+  it("checkElementAnswer posts the raw answer to /elements/{id}/check", async () => {
+    const verdict = {
+      match: "Rejected",
+      isPassed: false,
+      reference: "3,14 ± 0,02",
+      deviation: "+0,06",
+    };
+    post.mockResolvedValue({ data: verdict } as AxiosResponse<unknown>);
+
+    const result = await checkElementAnswer("s1", "e1", " 3,2 ");
+
+    expect(post).toHaveBeenCalledWith("/sets/s1/elements/e1/check", {
+      answer: " 3,2 ",
+    });
+    expect(result).toEqual(verdict);
   });
 
   it("updateElement puts the content and the version to the route of its type", async () => {

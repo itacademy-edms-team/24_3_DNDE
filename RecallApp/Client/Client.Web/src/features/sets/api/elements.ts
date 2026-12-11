@@ -4,6 +4,7 @@ import type {
   Element,
   ElementType,
   ElementsPage,
+  ElementVerdict,
   UpdateElementInput,
 } from "@/features/sets/model/types";
 
@@ -40,6 +41,22 @@ export async function listAllElements(
     cursor = page.nextCursor;
   } while (cursor);
   return items;
+}
+
+/**
+ * Проверка ответа без сессии (POST .../elements/{elementId}/check): предпросмотр владельца.
+ * Маршрут общий для проверяемых типов; ответ уходит сырой строкой, как его ввёл пользователь.
+ */
+export async function checkElementAnswer(
+  setId: string,
+  elementId: string,
+  answer: string,
+): Promise<ElementVerdict> {
+  const { data } = await apiClient.post<ElementVerdict>(
+    `/sets/${setId}/elements/${elementId}/check`,
+    { answer },
+  );
+  return data;
 }
 
 /** Сегмент маршрута по типу элемента: у каждого типа свой маршрут (онтология Sets §8). */

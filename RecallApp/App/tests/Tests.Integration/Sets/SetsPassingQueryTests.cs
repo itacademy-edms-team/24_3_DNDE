@@ -117,8 +117,8 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
 
         Assert.False(verdict.IsError);
         Assert.Equal(AnswerMatch.Rejected, verdict.Value.Match);
-        Assert.Equal("3.14 ± 0.02", verdict.Value.Reference);
-        Assert.Equal("+0.03", verdict.Value.Deviation);
+        Assert.Equal("3,14 ± 0,02", verdict.Value.Reference);
+        Assert.Equal("+0,03", verdict.Value.Deviation);
     }
 
     [DatabaseFact]

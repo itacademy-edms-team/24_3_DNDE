@@ -90,7 +90,7 @@ public sealed class ElementAnswerEvaluatorTests
 
         Assert.Equal(AnswerMatch.Accepted, fromNumber.Value.Match);
         Assert.Equal(AnswerMatch.Accepted, fromString.Value.Match);
-        Assert.Equal("+0.03", new ElementAnswerEvaluator().Evaluate(element, Json("3.17")).Value.Deviation);
+        Assert.Equal("+0,03", new ElementAnswerEvaluator().Evaluate(element, Json("3.17")).Value.Deviation);
     }
 
     [Theory]

@@ -101,8 +101,8 @@ public sealed class AnswerEvaluationTests
 
         var rejected = element.Evaluate(Number(3.17m));
         Assert.Equal(AnswerMatch.Rejected, rejected.Match);
-        Assert.Equal("3.14 ± 0.02", rejected.Reference);
-        Assert.Equal("+0.03", rejected.Deviation);
+        Assert.Equal("3,14 ± 0,02", rejected.Reference);
+        Assert.Equal("+0,03", rejected.Deviation);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class AnswerEvaluationTests
         var rejected = element.Evaluate(Number(202.1m));
         Assert.Equal(AnswerMatch.Rejected, rejected.Match);
         Assert.Equal("200 ± 1 %", rejected.Reference);
-        Assert.Equal("+2.1 (1.05 %)", rejected.Deviation);
+        Assert.Equal("+2,1 (1,05 %)", rejected.Deviation);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class AnswerEvaluationTests
 
         var rejected = element.Evaluate(Number(-41.5m));
         Assert.Equal(AnswerMatch.Rejected, rejected.Match);
-        Assert.Equal("-1.5", rejected.Deviation);
+        Assert.Equal("-1,5", rejected.Deviation);
     }
 
     [Fact]

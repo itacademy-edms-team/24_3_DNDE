@@ -16,9 +16,8 @@ export const TEXT_INPUT_LIMITS = {
 export const EMPTY_QUESTION_PLACEHOLDER = "Новый вопрос";
 export const EMPTY_ANSWER_PLACEHOLDER = "Новый эталон";
 
-/** Фоллбеки в предпросмотре: чтение без полей ввода, поэтому другие тексты. */
+/** Фоллбек вопроса в предпросмотре: чтение без полей ввода, поэтому другой текст. */
 export const NO_QUESTION_TEXT = "Вопрос не задан";
-export const NO_ANSWER_TEXT = "Эталон не задан";
 
 /** Черновик ввода ответа в редакторе (вопрос + список эталонов + правило сверки). */
 export interface TextInputDraft {
@@ -67,16 +66,5 @@ export const textInput = {
   /** Текст вопроса для показа: пустой вопрос заменяется фоллбеком. */
   faceText(question: string): string {
     return question.trim() !== "" ? question : NO_QUESTION_TEXT;
-  },
-
-  /**
-   * Оборот для показа: непустые эталоны через « / ».
-   * Если эталонов нет (все пустые) - «Эталон не задан».
-   */
-  disclosureText(acceptedAnswers: readonly string[]): string {
-    const filled = acceptedAnswers
-      .map((answer) => answer.trim())
-      .filter((answer) => answer !== "");
-    return filled.length > 0 ? filled.join(" / ") : NO_ANSWER_TEXT;
   },
 };

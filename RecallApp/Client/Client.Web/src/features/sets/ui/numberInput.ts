@@ -23,9 +23,6 @@ export const NUMBER_INPUT_LIMITS = {
 /** Заполнитель эталона в редакторе: в элементе хранится null, в поле - этот текст. */
 export const EMPTY_VALUE_PLACEHOLDER = "Новый эталон";
 
-/** Фоллбек эталона в предпросмотре. */
-export const NO_VALUE_TEXT = "Эталон не задан";
-
 export const VALUE_INVALID_MESSAGE =
   "Введите число: до 9 цифр до запятой и до 4 после.";
 export const TOLERANCE_INVALID_MESSAGE =
@@ -68,14 +65,6 @@ export function parseNumber(
   const value = Number(text);
   if (!Number.isFinite(value) || Math.abs(value) > max) return undefined;
   return value;
-}
-
-/** Число для показа: запятая как разделитель, без лишних нулей. */
-function formatNumber(value: number): string {
-  return value.toLocaleString("ru-RU", {
-    useGrouping: false,
-    maximumFractionDigits: NUMBER_INPUT_LIMITS.fractionDigitsMax,
-  });
 }
 
 /**
@@ -152,16 +141,5 @@ export const numberInput = {
   /** Текст вопроса для показа: пустой вопрос заменяется фоллбеком. */
   faceText(question: string): string {
     return question.trim() !== "" ? question : NO_QUESTION_TEXT;
-  },
-
-  /**
-   * Оборот для показа: «эталон ± допуск» («3,14 ± 0,02», «200 ± 1 %»).
-   * Эталона нет (заглушка) - «Эталон не задан».
-   */
-  disclosureText(payload: NumberInputPayload): string {
-    if (payload.value === null) return NO_VALUE_TEXT;
-
-    const suffix = payload.tolerance.type === "Percent" ? " %" : "";
-    return `${formatNumber(payload.value)} ± ${formatNumber(payload.tolerance.value)}${suffix}`;
   },
 };

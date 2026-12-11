@@ -29,7 +29,7 @@ public sealed record NumberInputPayload
     public Tolerance Tolerance { get; }
 
     /// <summary>
-    /// Эталон для показа после ответа вместе с допуском, например <c>3.14 ± 0.02</c>;
+    /// Эталон для показа после ответа вместе с допуском, например <c>3,14 ± 0,02</c>;
     /// <see langword="null"/>, если эталонного числа нет (заглушка).
     /// </summary>
     public string? Reference => Value is { } value ? NumberText.Reference(value.Value, Tolerance) : null;

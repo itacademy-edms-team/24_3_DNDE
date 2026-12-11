@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TextInputPayload } from "@/features/sets/model/types";
-import { NO_ANSWER_TEXT, NO_QUESTION_TEXT, textInput } from "./textInput";
+import { NO_QUESTION_TEXT, textInput } from "./textInput";
 
 describe("textInput", () => {
   it("starts with an empty question and a single empty accepted answer", () => {
@@ -56,14 +56,6 @@ describe("textInput", () => {
         acceptedAnswers: [],
       }),
     ).toBe(false);
-  });
-
-  it("joins non-empty accepted answers with a slash for the back side", () => {
-    expect(textInput.disclosureText(["Париж", "Paris"])).toBe("Париж / Paris");
-    // Пустые эталоны — заглушки: в показ не попадают.
-    expect(textInput.disclosureText(["", "  ", "Париж", ""])).toBe("Париж");
-    expect(textInput.disclosureText(["", ""])).toBe(NO_ANSWER_TEXT);
-    expect(textInput.disclosureText([])).toBe(NO_ANSWER_TEXT);
   });
 
   it("replaces an empty question with a fallback text", () => {
