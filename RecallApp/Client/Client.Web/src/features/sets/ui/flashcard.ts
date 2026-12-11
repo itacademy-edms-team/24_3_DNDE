@@ -11,13 +11,21 @@ export interface FlashcardSideImage {
   thumbUrl: string;
 }
 
-/** Черновик флеш-карточки в редакторе (текст + изображения сторон). */
+/** Флеш-карточка в редакторе (текст + изображения сторон). */
 export interface FlashcardDraft {
   term: string;
   definition: string;
   frontImage: FlashcardSideImage | null;
   backImage: FlashcardSideImage | null;
 }
+
+/** Текст-заполнитель в редакторе, пока поле пустое. */
+export const EMPTY_TERM_PLACEHOLDER = "Новый термин";
+export const EMPTY_DEFINITION_PLACEHOLDER = "Новое определение";
+
+/** Текст в предпросмотре вместо пустого поля. */
+export const NO_TERM_TEXT = "Термин не задан";
+export const NO_DEFINITION_TEXT = "Определение не задано";
 
 function toSideImage(
   mediaId: string | null,
@@ -27,14 +35,24 @@ function toSideImage(
   return { mediaId, thumbUrl: side.thumb.url };
 }
 
+function textOr(text: string, fallback: string): string {
+  return text.trim() !== "" ? text : fallback;
+}
+
 /**
- * Всё специфичное для флеш-карточки: черновик, преобразования в/из payload,
- * признак «полноты» (готовности к сохранению).
+ * Всё специфичное для флеш-карточки: заглушка, преобразования в/из payload,
+ * тексты пустых полей.
  * Новый тип элемента получает свой модуль с тем же набором экспортов.
  */
 export const flashcard = {
-  defaultDraft(): FlashcardDraft {
-    return { term: "", definition: "", frontImage: null, backImage: null };
+  /** Тело создания: пустые значения - заглушка, её автор заполнит в редакторе. */
+  stubPayload(): FlashcardPayloadInput {
+    return {
+      term: "",
+      definition: "",
+      frontImageId: null,
+      backImageId: null,
+    };
   },
 
   toDraft(
@@ -58,8 +76,13 @@ export const flashcard = {
     };
   },
 
-  // Карточка «полна», когда заполнены оба текстовых поля (бэкенд требует непустые term/definition).
-  isComplete(draft: FlashcardDraft): boolean {
-    return draft.term.trim() !== "" && draft.definition.trim() !== "";
+  /** Лицевая сторона в предпросмотре: термин или текст-заполнитель. */
+  faceText(term: string): string {
+    return textOr(term, NO_TERM_TEXT);
+  },
+
+  /** Оборотная сторона в предпросмотре: определение или текст-заполнитель. */
+  disclosureText(definition: string): string {
+    return textOr(definition, NO_DEFINITION_TEXT);
   },
 };

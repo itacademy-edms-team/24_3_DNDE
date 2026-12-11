@@ -29,6 +29,7 @@ public sealed class ConstraintsTests
     {
         Assert.Equal(120, SetConstraints.TitleMaxLength);
         Assert.Equal(2000, SetConstraints.DescriptionMaxLength);
+        Assert.Equal(1000, SetConstraints.MaxElements);
     }
 
     /// <summary>Якорь значений из ontology/sets.md §5 (ADR 0038).</summary>
@@ -37,5 +38,12 @@ public sealed class ConstraintsTests
     {
         Assert.Equal(500, ElementConstraints.TermMaxLength);
         Assert.Equal(2000, ElementConstraints.DefinitionMaxLength);
+        Assert.Equal(999, ElementConstraints.QuestionMaxLength);
+        Assert.Equal(49, ElementConstraints.AcceptedAnswerMaxLength);
+        Assert.Equal(1, ElementConstraints.MinAcceptedAnswers);
+        Assert.Equal(9, ElementConstraints.MaxAcceptedAnswers);
+        Assert.Equal(9, ElementConstraints.ValueIntegerDigitsMax);
+        Assert.Equal(4, ElementConstraints.ValueFractionDigitsMax);
+        Assert.Equal(100, ElementConstraints.TolerancePercentMax);
     }
 }

@@ -1,3 +1,4 @@
+using Sets.Domain;
 using Sets.Domain.Elements;
 
 namespace Tests.Integration.Sets.Domain;
@@ -8,7 +9,7 @@ namespace Tests.Integration.Sets.Domain;
 /// </summary>
 public sealed class SetOrderingTests
 {
-    private static readonly Guid SetId = Guid.NewGuid();
+    private static readonly SetId SetId = SetId.New();
 
     [Fact]
     public void PositionFor_BothNeighbours_PassesTheirRanksToGenerator()
@@ -55,7 +56,7 @@ public sealed class SetOrderingTests
         var elements = MakeElements("0|000001:");
 
         var result = SetOrdering.PositionFor(
-            new RecordingGenerator(), elements, Guid.NewGuid(), elements[0].Id, elements[0].Id);
+            new RecordingGenerator(), elements, ElementId.New(), elements[0].Id, elements[0].Id);
 
         Assert.Equal("Element.OrderInvalid", result.FirstError.Code);
     }
@@ -75,7 +76,7 @@ public sealed class SetOrderingTests
     public void PositionFor_UnknownNeighbour_ReturnsNeighbourNotFound()
     {
         var elements = MakeElements("0|000001:");
-        var strangerId = Guid.NewGuid();
+        var strangerId = ElementId.New();
 
         var result = SetOrdering.PositionFor(
             new RecordingGenerator(), elements, elements[0].Id, strangerId, null);
@@ -89,7 +90,7 @@ public sealed class SetOrderingTests
         var elements = MakeElements("0|000001:", "0|000002:");
 
         var result = SetOrdering.PositionFor(
-            new RecordingGenerator(), elements, Guid.NewGuid(), elements[1].Id, elements[0].Id);
+            new RecordingGenerator(), elements, ElementId.New(), elements[1].Id, elements[0].Id);
 
         Assert.Equal("Element.OrderInvalid", result.FirstError.Code);
     }
@@ -119,15 +120,16 @@ public sealed class SetOrderingTests
 
     private static List<Element> MakeElements(params string[] positions)
     {
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
 
         return positions
             .Select((position, index) =>
-                Element.Create(
+                FlashcardElement.Create(
                     SetId,
+                    Position.Create(position).Value,
                     FlashcardPayload.Create($"term {index}", $"definition {index}").Value,
-                    Position.FromStorage(position),
                     now.AddMinutes(index)).Value)
+            .Cast<Element>()
             .ToList();
     }
 
@@ -142,7 +144,7 @@ public sealed class SetOrderingTests
         {
             Previous = previous;
             Next = next;
-            return Position.FromStorage("0|000009:");
+            return Position.Create("0|000009:").Value;
         }
     }
 }

@@ -10,7 +10,8 @@ namespace Tests.Integration.Media;
 /// Контракт Media для других модулей: проверка «файл готов и мой» перед сохранением
 /// и выдача подписанных ссылок при чтении (онтология Media §7.4, §8.2).
 /// </summary>
-public sealed class MediaContractTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaContractTests
 {
     private readonly AppFactory _factory;
 

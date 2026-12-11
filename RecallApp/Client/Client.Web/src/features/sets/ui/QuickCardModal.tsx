@@ -11,7 +11,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { toErrorView } from "@/shared/api/errors/errorView";
+import { hasFieldErrors, toErrorView } from "@/shared/api/errors/errorView";
 import { createSet } from "@/features/sets/api/createSet";
 import { createElement } from "@/features/sets/api/elements";
 import { setsKeys } from "@/features/sets/api/setsKeys";
@@ -77,6 +77,9 @@ export function QuickCardModal({ onClose }: QuickCardModalProps) {
   });
 
   const serverView = quickCreate.error ? toErrorView(quickCreate.error) : null;
+  // Ошибки полей от сервера остаются в форме; остальное (сеть, 5xx) показывает глобальный тост.
+  const showServerFieldError =
+    serverView !== null && hasFieldErrors(serverView);
 
   // Ошибка показывается после попытки отправки; дальше пересчитываем её на каждый ввод,
   // чтобы красный цвет уходил, как только поле стало валидным.
@@ -125,7 +128,7 @@ export function QuickCardModal({ onClose }: QuickCardModalProps) {
           Создаст набор с одной карточкой. Название набора подставится
           автоматически.
         </Text>
-        {serverView && (
+        {showServerFieldError && serverView && (
           <Text c="red" size="sm">
             {serverView.message}
           </Text>
@@ -144,8 +147,9 @@ export function QuickCardModal({ onClose }: QuickCardModalProps) {
           value={definition}
           onChange={(event) => changeDefinition(event.currentTarget.value)}
           error={fieldErrors.definition?.[0]}
-          minRows={3}
           autosize
+          minRows={3}
+          maxRows={5}
         />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

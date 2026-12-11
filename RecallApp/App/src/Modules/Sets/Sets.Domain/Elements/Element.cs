@@ -1,36 +1,38 @@
+using Common.Domain;
 using Common.Domain.DomainEvents;
 using ErrorOr;
 
 namespace Sets.Domain.Elements;
 
 /// <summary>
-/// Представляет элемент набора - единицу учебного контента.
+/// Предоставляет базовый класс для элемента набора - единицы учебного контента.
 /// Поля и способ проверки определяются типом элемента.
 /// </summary>
 /// <remarks>
-/// <para>Элемент всегда принадлежит одному набору и без него не существует.</para>
+/// <para>Элемент - агрегат: он всегда принадлежит одному набору,
+/// но существует отдельно от него - по идентификатору набора, без загрузки самого набора.</para>
 /// <para>Позиция - строковый ранг, уникальный среди активных элементов набора:
 /// перестановка меняет только перемещаемый элемент, остальные остаются на месте.</para>
 /// <para>Чужие элементы неотличимы от несуществующих:
-/// операции с ними завершаются ошибкой <see cref="ElementErrors.NotFound"/>.</para>
+/// операции с ними завершаются ошибкой <see cref="SetsDomainErrors.Element.NotFound"/>.</para>
 /// <para>Жизненный цикл: активен -> помечен на удаление -> удалён физически.
 /// Пока элемент помечен, но ещё не удалён, он недоступен для чтения и правки.</para>
-/// <para><see cref="UpdatedAt"/> обновляется при изменении содержимого за исключением смены позиции:
+/// <para><see cref="AuditMetadata.UpdatedAt"/> обновляется при изменении содержимого за исключением смены позиции:
 /// перестановка считается изменением набора, и метка двигается у набора, а не у элемента.</para>
+/// <para>Новый тип элемента - новый наследник: своё содержимое (value object в столбце jsonb)
+/// и своя фабрика; содержимое проверяют сами value objects.</para>
 /// </remarks>
-public sealed class Element : HasDomainEventsBase
+public abstract class Element : HasDomainEventsBase, ISoftDeletable
 {
-    private Element() { }
-
     /// <summary>
     /// Возвращает идентификатор элемента.
     /// </summary>
-    public Guid Id { get; private set; }
+    public ElementId Id { get; private set; }
 
     /// <summary>
     /// Возвращает идентификатор набора, которому принадлежит элемент.
     /// </summary>
-    public Guid SetId { get; private set; }
+    public SetId SetId { get; private set; }
 
     /// <summary>
     /// Возвращает позицию элемента в наборе.
@@ -38,137 +40,103 @@ public sealed class Element : HasDomainEventsBase
     /// <remarks>
     /// Меняется только через <see cref="MoveTo"/> по соседям, вычисленным правилом порядка:
     /// остальные элементы набора при этом не затрагиваются.
-    /// Строка (а не <see cref="Position"/>) - чтобы БД-запросы могли
-    /// сравнивать и сортировать столбец напрямую.
+    /// Значение ранга - строка, поэтому БД-запросы сравнивают и сортируют столбец напрямую.
     /// </remarks>
-    public string Position { get; private set; } = string.Empty;
-    
+    public Position Position { get; private set; }
+
     /// <summary>
-    /// Возвращает тип элемента.
+    /// Является ли элемент заглушкой: обязательное содержимое его типа пусто.
     /// </summary>
     /// <remarks>
-    /// Выводится из payload и после создания не меняется:
-    /// <see cref="ReplaceContent"/> допускает только тот же тип на замену.
+    /// Заглушка валидна по схеме и хранится на сервере, но в прохождение не попадает,
+    /// пока автор её не заполнит (онтология §6.4). Что считать пустым, определяет тип элемента.
     /// </remarks>
-    public ElementType Type { get; private set; }
+    public abstract bool IsStub { get; }
 
     /// <summary>
-    /// Возвращает содержимое элемента; конкретный тип задаёт <see cref="Type"/>.
+    /// Возвращает временные метки элемента.
     /// </summary>
     /// <remarks>
-    /// Значение никогда не <see langword="null"/>: оно задаётся при создании элемента
-    /// и восстанавливается при загрузке из хранилища.
+    /// При чтении из БД значение присваивает Entity Framework Core после конструктора.
     /// </remarks>
-    public ElementPayload Payload { get; private set; } = null!;
+    public AuditMetadata Audit { get; private protected set; } = null!;
 
     /// <summary>
-    /// Возвращает момент создания элемента в UTC.
-    /// </summary>
-    public DateTime CreatedAt { get; private set; }
-
-    /// <summary>
-    /// Возвращает момент последнего изменения элемента в UTC.
-    /// </summary>
-    public DateTime UpdatedAt { get; private set; }
-
-    /// <summary>
-    /// Возвращает момент мягкого удаления элемента в UTC или <see langword="null"/>, если элемент не удалён.
+    /// Инициализирует элемент с уже восстановленными из БД значениями.
     /// </summary>
     /// <remarks>
-    /// Пометка идемпотентна: нельзя изменить состояние уже установленной пометки.
-    /// Физически строку удаляет фоновая чистка по истечении срока хранения.
+    /// Конструктор единственный: его вызывает и Entity Framework Core при чтении, поэтому
+    /// невозможные значения проверяются здесь исключением, а не доменной ошибкой.
+    /// Служебные метки конструктор не принимает: Entity Framework Core не привязывает
+    /// owned-типы к параметрам конструктора и присваивает <see cref="Audit"/> после вызова.
     /// </remarks>
-    public DateTime? DeletedAt { get; private set; }
-
-    /// <summary>
-    /// Создаёт элемент набора на указанной позиции.
-    /// </summary>
-    /// <remarks>
-    /// Проверяется только неотрицательность позиции: попадание в диапазон набора и занятость
-    /// позиции обеспечивает вызывающий код, пересчитывающий порядок.
-    /// </remarks>
+    /// <param name="id">Идентификатор элемента.</param>
     /// <param name="setId">Идентификатор набора.</param>
-    /// <param name="payload">Содержимое элемента; тип элемента выводится из payload.</param>
-    /// <param name="position">Позиция в наборе; нумерация начинается с нуля.</param>
-    /// <param name="utcNow">Момент создания в UTC. Задаётся вызывающим кодом.</param>
-    /// <returns>
-    /// Новый элемент на указанной позиции или ошибка:
-    /// <see cref="ElementErrors.SetRequired"/>, <see cref="ElementErrors.PayloadRequired"/>.
-    /// </returns>
-    public static ErrorOr<Element> Create(Guid setId, ElementPayload payload, Position position, DateTime utcNow)
+    /// <param name="position">Позиция в наборе.</param>
+    private protected Element(ElementId id, SetId setId, Position position)
     {
-        if (setId == Guid.Empty)
-            return ElementErrors.SetRequired;
-
-        if (payload is null)
-            return ElementErrors.PayloadRequired;
-
-        return new Element
-        {
-            Id = Guid.NewGuid(),
-            SetId = setId,
-            Type = payload.Type,
-            Position = position.Value,
-            Payload = payload,
-            CreatedAt = utcNow,
-            UpdatedAt = utcNow,
-        };
+        Id = id;
+        SetId = setId;
+        Position = position;
     }
 
     /// <summary>
-    /// Заменяет содержимое элемента целиком.
+    /// Обновляет момент последнего изменения элемента.
     /// </summary>
-    /// <remarks>
-    /// Если payload равен текущему, элемент не меняется и <see cref="UpdatedAt"/> не обновляется.
-    /// </remarks>
-    /// <param name="payload">Новое содержимое; тип должен совпадать с <see cref="Type"/>.</param>
-    /// <param name="utcNow">Момент изменения элемента в UTC. Задаётся вызывающим кодом.</param>
-    /// <returns>
-    /// <see cref="ErrorOr.Updated"/>, если содержимое принято (в том числе когда оно не изменилось),
-    /// иначе ошибка: <see cref="ElementErrors.PayloadRequired"/> или <see cref="ElementErrors.TypeMismatch"/>.
-    /// </returns>
-    public ErrorOr<Updated> ReplaceContent(ElementPayload payload, DateTime utcNow)
-    {
-        if (payload is null)
-            return ElementErrors.PayloadRequired;
-
-        if (payload.Type != Type)
-            return ElementErrors.TypeMismatch(Type, payload.Type);
-
-        if (payload == Payload)
-            return Result.Updated;
-
-        Payload = payload;
-        UpdatedAt = utcNow;
-        return Result.Updated;
-    }
+    /// <param name="utcNow">Текущий момент в UTC. Задаётся вызывающим кодом.</param>
+    protected void MarkUpdated(DateTimeOffset utcNow) => Audit = Audit.MarkUpdated(utcNow);
 
     /// <summary>
-    /// Помечает набор как удалённый.
+    /// Проверяет, что элемент не менялся с момента, известного клиенту.
+    /// </summary>
+    /// <param name="knownUpdatedAtUtc">Момент последнего изменения в UTC, прочитанный клиентом;
+    /// <see langword="null"/> - клиент версию не передал, проверка не нужна.</param>
+    /// <returns>
+    /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Element.StaleVersion"/>.
+    /// </returns>
+    /// <remarks>
+    /// Доменная проверка сравнивает только метки: она не видит параллельных изменений
+    /// с той же меткой, эту часть закрывает токен конкурентности EF.
+    /// </remarks>
+    protected ErrorOr<Success> EnsureUnchangedSince(DateTimeOffset? knownUpdatedAtUtc) =>
+        knownUpdatedAtUtc < Audit.UpdatedAt
+            ? SetsDomainErrors.Element.StaleVersion
+            : Result.Success;
+
+    /// <summary>
+    /// Помечает элемент как удалённый.
     /// </summary>
     /// <remarks>
-    /// При первой пометке обновляет <see cref="UpdatedAt"/>.
+    /// <para>Пометка идемпотентна: нельзя изменить состояние уже установленной пометки.</para>
+    /// <para>При первой пометке <see cref="AuditMetadata.UpdatedAt"/> становится равным моменту удаления.</para>
+    /// <para>Физически строку удаляет фоновая чистка по истечении срока хранения.</para>
     /// </remarks>
-    /// <param name="utcNow">Текущий момент в UTC, который станет меткой. Задаётся вызывающим кодом.</param>
-    public void MarkDeleted(DateTime utcNow)
+    /// <param name="utcNow">Текущий момент в UTC (смещение +00:00), который станет меткой. Задаётся вызывающим кодом.</param>
+    /// <param name="knownUpdatedAtUtc">Момент последнего изменения в UTC, прочитанный клиентом;
+    /// <see langword="null"/> - проверка версии не нужна.</param>
+    /// <returns>
+    /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Element.StaleVersion"/>.
+    /// </returns>
+    public ErrorOr<Success> MarkDeleted(DateTimeOffset utcNow, DateTimeOffset? knownUpdatedAtUtc = null)
     {
-        if (DeletedAt is not null)
-            return;
+        var version = EnsureUnchangedSince(knownUpdatedAtUtc);
+        if (version.IsError)
+            return version.Errors;
 
-        DeletedAt = utcNow;
-        UpdatedAt = utcNow;
+        if (Audit.IsDeleted)
+            return Result.Success;
+
+        Audit = Audit.MarkDeleted(utcNow);
+        return Result.Success;
     }
 
     /// <summary>
     /// Задаёт новую позицию элемента.
     /// </summary>
     /// <remarks>
-    /// Обновляет только позицию: остальные элементы набора и <see cref="UpdatedAt"/> не меняются,
+    /// Обновляет только позицию: остальные элементы набора и <see cref="AuditMetadata.UpdatedAt"/> не меняются,
     /// потому что перестановка считается изменением набора, а не элемента.
     /// </remarks>
-    /// <param name="newPosition">Новый ранг между соседями, вычисленный правилом порядка.</param>
-    public void MoveTo(Position newPosition)
-    {
-        Position = newPosition.Value;
-    }
+    /// <param name="position">Новая позиция между соседями, вычисленная правилом порядка.</param>
+    public void MoveTo(Position position) => Position = position;
 }

@@ -15,7 +15,8 @@ namespace Tests.Integration.Media;
 /// Каждый тест загружает собственный файл через выданную политику, поэтому проверяется полный цикл.
 /// </summary>
 [Trait("Category", "S3")]
-public sealed class MediaConfirmTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaConfirmTests
 {
     private const string UploadsUrl = "/api/media/uploads";
 

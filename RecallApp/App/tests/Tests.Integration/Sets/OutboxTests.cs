@@ -14,7 +14,8 @@ namespace Tests.Integration.Sets;
 /// обработчикам и ведёт жизненный цикл pending/processed/retrying/dead (ADR 0040).
 /// Таблица общая для прогона, поэтому тест находит своё сообщение по id (jsonb не ищется LIKE).
 /// </summary>
-public sealed class OutboxTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class OutboxTests
 {
     private readonly AppFactory _factory;
 
@@ -27,7 +28,11 @@ public sealed class OutboxTests : IClassFixture<AppFactory>
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<SetsDbContext>();
 
-        var set = Set.Create(Guid.NewGuid(), "Набор", null, DateTime.UtcNow).Value;
+        var set = Set.Create(
+            Guid.NewGuid(),
+            SetTitle.Create("Набор").Value,
+            SetDescription.Create(string.Empty).Value,
+            DateTimeOffset.UtcNow).Value;
         set.RegisterDomainEvent(new OutboxTestEvent(marker));
         context.Sets.Add(set);
         await context.SaveChangesAsync();

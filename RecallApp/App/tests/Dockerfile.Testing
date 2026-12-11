@@ -24,6 +24,7 @@ COPY src/Modules/Media/Media.Domain/Media.Domain.csproj src/Modules/Media/Media.
 COPY src/Modules/Media/Media.Application/Media.Application.csproj src/Modules/Media/Media.Application/
 COPY src/Modules/Media/Media.Infrastructure/Media.Infrastructure.csproj src/Modules/Media/Media.Infrastructure/
 COPY src/Modules/Media/Media.Contracts/Media.Contracts.csproj src/Modules/Media/Media.Contracts/
+COPY src/Plugins/HttpLogging/HttpLogging.csproj src/Plugins/HttpLogging/
 COPY tests/Tests.Architecture/Tests.Architecture.csproj tests/Tests.Architecture/
 COPY tests/Tests.Integration/Tests.Integration.csproj tests/Tests.Integration/
 RUN dotnet restore App.sln

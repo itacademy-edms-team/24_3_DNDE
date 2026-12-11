@@ -9,7 +9,8 @@ namespace Tests.Integration.Sets;
 /// полная замена полей через PUT, мягкое удаление и курсорная пагинация (ADR 0039).
 /// У каждого теста свой пользователь, чтобы данные не пересекались.
 /// </summary>
-public sealed class SetsEndpointsTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class SetsEndpointsTests
 {
     private readonly AppFactory _factory;
 
@@ -353,12 +354,12 @@ public sealed class SetsEndpointsTests : IClassFixture<AppFactory>
     }
 
     [DatabaseFact]
-    public async Task ListSets_CursorWithoutUtcMark_Returns400WithCursorCode()
+    public async Task ListSets_CursorWithNonUtcOffset_Returns400WithCursorCode()
     {
         using var client = CreateClientForNewUser();
 
-        // Время без UTC-метки: ToUniversalTime сдвинул бы его по часовому поясу сервера.
-        var cursor = ToBase64Url($$"""{"CreatedAt":"2026-01-01T00:00:00","Id":"{{Guid.NewGuid()}}"}""");
+        // Время со смещением от UTC: сервер хранит и сравнивает только UTC, такой курсор не его.
+        var cursor = ToBase64Url($$"""{"CreatedAt":"2026-01-01T00:00:00+05:00","Id":"{{Guid.NewGuid()}}"}""");
 
         var response = await client.GetAsync($"/api/sets?cursor={Uri.EscapeDataString(cursor)}");
 
@@ -437,6 +438,33 @@ public sealed class SetsEndpointsTests : IClassFixture<AppFactory>
             connection);
         command.Parameters.Add(new Npgsql.NpgsqlParameter<Guid[]>("ids", [firstId, secondId]));
         await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Тело удаления необязательное; неверное тело - ошибка с кодом, а не 400 без деталей.</summary>
+    [DatabaseFact]
+    public async Task DeleteSet_MalformedBody_Returns400WithPayloadInvalidCode()
+    {
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
+
+        var response = await SetsApi.DeleteAsync(client, $"/api/sets/{setId}", new { updatedAt = "not-a-date" });
+
+        await SetsApi.AssertProblemAsync(response, HttpStatusCode.BadRequest, "Set.PayloadInvalid", "body");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/sets/{setId}")).StatusCode);
+    }
+
+    /// <summary>Нулевой идентификатор в маршруте - ошибка с кодом, а не «не найдено».</summary>
+    [Fact]
+    public async Task EmptySetId_Returns400WithSetIdInvalidCode()
+    {
+        using var client = _factory.CreateUserClient();
+        var url = $"/api/sets/{Guid.Empty}";
+
+        var get = await client.GetAsync(url);
+        await SetsApi.AssertProblemAsync(get, HttpStatusCode.BadRequest, "Set.IdInvalid");
+
+        var put = await SetsApi.PutAsync(client, url, new { title = "Название", description = (string?)null });
+        await SetsApi.AssertProblemAsync(put, HttpStatusCode.BadRequest, "Set.IdInvalid");
     }
 
     private sealed record Page(JsonElement[] Items, string? NextCursor);

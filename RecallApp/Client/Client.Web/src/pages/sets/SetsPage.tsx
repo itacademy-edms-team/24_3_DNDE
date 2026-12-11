@@ -12,6 +12,7 @@ import { useIntersection } from "@mantine/hooks";
 import { Lightning, Plus } from "@phosphor-icons/react";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { RequireSession } from "@/features/session/ui/RequireSession";
 import { useSets } from "@/features/sets/api/useSets";
 import { DeleteSetModal } from "@/features/sets/ui/DeleteSetModal";
@@ -41,6 +42,7 @@ function SetsContent() {
     isPending,
     isError,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -60,6 +62,13 @@ function SetsContent() {
 
   const items = data?.pages.flatMap((page) => page.items) ?? [];
 
+  // Модалки берут набор из списка по id, а не снимок на момент открытия: после конфликта версии
+  // (409 Set.StaleVersion) список обновляется, и повторное действие уходит уже с новой версией.
+  const currentSet = (snapshot: SetSummary): SetSummary | null =>
+    items.find((set) => set.id === snapshot.id) ?? null;
+  const editingSet = modal.kind === "edit" ? currentSet(modal.set) : null;
+  const deletingSet = deleting ? currentSet(deleting) : null;
+
   if (isPending) {
     return (
       <Center h="50vh">
@@ -69,16 +78,12 @@ function SetsContent() {
   }
 
   if (isError) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось загрузить наборы</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось загрузить наборы"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 
@@ -94,7 +99,10 @@ function SetsContent() {
           >
             Быстрая карточка
           </Button>
-          <Button leftSection={<Plus size={16} />} onClick={() => setModal({ kind: "create" })}>
+          <Button
+            leftSection={<Plus size={16} />}
+            onClick={() => setModal({ kind: "create" })}
+          >
             Создать набор
           </Button>
         </Group>
@@ -126,15 +134,15 @@ function SetsContent() {
         </Center>
       )}
 
-      {modal.kind !== "closed" && (
+      {(modal.kind === "create" || editingSet) && (
         <SetFormModal
-          set={modal.kind === "edit" ? modal.set : null}
+          set={editingSet}
           onClose={() => setModal({ kind: "closed" })}
         />
       )}
       {quickOpen && <QuickCardModal onClose={() => setQuickOpen(false)} />}
-      {deleting && (
-        <DeleteSetModal set={deleting} onClose={() => setDeleting(null)} />
+      {deletingSet && (
+        <DeleteSetModal set={deletingSet} onClose={() => setDeleting(null)} />
       )}
     </Stack>
   );

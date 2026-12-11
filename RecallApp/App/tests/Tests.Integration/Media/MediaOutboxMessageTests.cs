@@ -15,7 +15,8 @@ namespace Tests.Integration.Media;
 /// Сквозная доставка доменного события `MediaReferencesChanged`: outbox-строка -> десериализация
 /// -> обработчик Media -> синхронизация ссылок. Проверяет и round-trip сериализации события.
 /// </summary>
-public sealed class MediaOutboxMessageTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaOutboxMessageTests
 {
     private readonly AppFactory _factory;
 

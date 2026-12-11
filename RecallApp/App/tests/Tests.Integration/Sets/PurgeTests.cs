@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Sets.Domain;
 using Sets.Infrastructure.Data;
 using Sets.Infrastructure.Data.Purge;
 
@@ -12,7 +13,8 @@ namespace Tests.Integration.Sets;
 /// Физическая чистка мягко удалённого контента после окна retention (ADR 0036, ступень 3):
 /// просроченные tombstone удаляются, свежие остаются.
 /// </summary>
-public sealed class PurgeTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class PurgeTests
 {
     private readonly AppFactory _factory;
 
@@ -103,9 +105,9 @@ public sealed class PurgeTests : IClassFixture<AppFactory>
 
     private static async Task<Guid> CreateElementAsync(HttpClient client, Guid setId, string term, string definition)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, ElementsUrl(setId))
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{ElementsUrl(setId)}/flashcards")
         {
-            Content = JsonContent.Create(new { type = "flashcard", payload = new { term, definition } }),
+            Content = JsonContent.Create(new { term, definition }),
         };
         request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
 
@@ -130,9 +132,10 @@ public sealed class PurgeTests : IClassFixture<AppFactory>
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<SetsDbContext>();
 
+        // Граница «сейчас − 30 дней»: как у фонового сервиса с Retention 30 дней.
         return await SetsPurger.PurgeAsync(
             context,
-            DateTime.UtcNow.AddDays(-30),
+            DateTimeOffset.UtcNow.AddDays(-30),
             batchSize: 100,
             CancellationToken.None);
     }
@@ -148,13 +151,14 @@ public sealed class PurgeTests : IClassFixture<AppFactory>
     {
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<SetsDbContext>();
-        return await context.Sets.AnyAsync(set => set.Id == setId);
+        // Мягко удалённые строки скрыты глобальным фильтром: проверяем физическое наличие.
+        return await context.Sets.IgnoreQueryFilters().AnyAsync(set => set.Id == SetId.Create(setId).Value);
     }
 
     private async Task<int> ElementsCountAsync(Guid setId)
     {
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<SetsDbContext>();
-        return await context.Elements.CountAsync(element => element.SetId == setId);
+        return await context.Elements.IgnoreQueryFilters().CountAsync(element => element.SetId == SetId.Create(setId).Value);
     }
 }

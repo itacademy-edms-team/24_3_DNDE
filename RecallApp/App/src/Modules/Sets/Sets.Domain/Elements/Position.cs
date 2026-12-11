@@ -1,4 +1,4 @@
-using System;
+using ErrorOr;
 
 namespace Sets.Domain.Elements;
 
@@ -13,28 +13,52 @@ namespace Sets.Domain.Elements;
 /// </remarks>
 public readonly record struct Position : IComparable<Position>
 {
-    private Position(string value) => Value = value;
-
     /// <summary>
-    /// Возвращает строковое значение ранга.
+    /// Возвращает значение позиции (ранг).
     /// </summary>
     public string Value { get; }
 
     /// <summary>
-    /// Восстанавливает позицию из уже проверенного значения.
+    /// Инициализирует позицию с уже проверенным значением ранга.
     /// </summary>
-    /// <param name="value">Ранг из генератора или из хранилища; считается корректным.</param>
-    public static Position FromStorage(string value) => new(value);
+    /// <remarks>
+    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
+    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
+    /// </remarks>
+    /// <param name="value">Значение ранга; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="value"/> пусто.</exception>
+    private Position(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            throw new InvalidOperationException(
+                $"{SetsDomainErrors.Element.PositionRequired.Code}: Position must not be empty.");
+
+        Value = value;
+    }
+
+    /// <summary>
+    /// Создаёт позицию из значения ранга.
+    /// </summary>
+    /// <param name="value">Ранг из генератора или из хранилища; <see cref="string.Empty"/> - ошибка.</param>
+    /// <returns>Позиция либо ошибка <see cref="SetsDomainErrors.Element.PositionRequired"/>.</returns>
+    public static ErrorOr<Position> Create(string value) =>
+        string.IsNullOrEmpty(value)
+            ? SetsDomainErrors.Element.PositionRequired
+            : new Position(value);
 
     /// <summary>
     /// Сравнивает позиции по порядковому значению строки.
     /// </summary>
     /// <param name="other">Позиция для сравнения.</param>
-    /// <returns>Отрицательное число, ноль или положительное число.</returns>
+    /// <returns>
+    /// Отрицательное число: эта позиция меньше позиции для сравнения;
+    /// ноль: эта позиция равна позиции для сравнения;
+    /// положительное число: эта позиция больше позиции для сравнения.
+    /// </returns>
     public int CompareTo(Position other) => string.CompareOrdinal(Value, other.Value);
 
     /// <summary>
-    /// Возвращает строковое значение ранга.
+    /// Возвращает значение позиции в виде строки.
     /// </summary>
     public override string ToString() => Value;
 }

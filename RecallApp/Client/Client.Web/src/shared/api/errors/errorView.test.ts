@@ -70,4 +70,22 @@ describe("toErrorView", () => {
   it("maps an unknown value to a generic message", () => {
     expect(toErrorView("строковая ошибка").message).toContain("непредвиденная");
   });
+
+  // Код нужен для точечной реакции (конфликт версии), когда текст показывает сам компонент.
+  it("carries the problem code so that the interface can react to it", () => {
+    expect(
+      toErrorView(
+        new RestApiError(409, {
+          title: "Element.StaleVersion",
+          detail: "updatedAt is older than the stored one",
+        }),
+      ).code,
+    ).toBe("Element.StaleVersion");
+  });
+
+  it("gives a null code when the problem has no title", () => {
+    expect(toErrorView(new RestApiError(404, null)).code).toBeNull();
+    expect(toErrorView(new RestApiError(null, null)).code).toBeNull();
+    expect(toErrorView(new Error("Что-то сломалось")).code).toBeNull();
+  });
 });
