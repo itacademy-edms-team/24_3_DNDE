@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Sets.Domain;
 using Sets.Domain.Elements;
@@ -186,6 +187,13 @@ public sealed record UpdateNumberInputRequest(
     /// </summary>
     public NumberInputContentRequest Content => new(Question, Value, Tolerance);
 }
+
+/// <summary>
+/// Представляет тело запроса на проверку ответа в предпросмотре.
+/// </summary>
+/// <param name="Answer">Ответ как JSON-значение; отсутствие ключа - пустой ответ.</param>
+/// <remarks>Значение сырое: элемент сам знает схему ответа своего типа, общий маршрут её не описывает.</remarks>
+public sealed record CheckElementAnswerRequest(JsonElement? Answer);
 
 /// <summary>
 /// Представляет тело запроса на удаление элемента.

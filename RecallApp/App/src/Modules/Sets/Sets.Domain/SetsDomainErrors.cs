@@ -316,6 +316,29 @@ public static class SetsDomainErrors
             metadata: new Dictionary<string, object> { ["target"] = "element.payload.matchingRule" });
 
         /// <summary>
+        /// Создаёт ошибку ответа, который не становится кандидатом: не разбирается как значение своего типа.
+        /// </summary>
+        /// <remarks>
+        /// Ожидаемый ввод на границе прохождения (буквы вместо числа, превышен предел длины),
+        /// поэтому это доменная ошибка, а не исключение. Попыткой не считается.
+        /// </remarks>
+        /// <param name="reason">Причина для логов и отладки.</param>
+        /// <returns>Ошибка валидации с кодом <c>Element.AnswerInvalid</c>.</returns>
+        public static Error AnswerInvalid(string reason) => Error.Validation(
+            code: "Element.AnswerInvalid",
+            description: $"Answer cannot become a candidate: {reason}.",
+            metadata: new Dictionary<string, object> { ["target"] = "body.answer" });
+
+        /// <summary>
+        /// Элемент не имеет эталона, поэтому сверять ответ нельзя.
+        /// </summary>
+        /// <remarks>Ошибка программиста: вызывающий код не отличил самооцениваемый элемент от проверяемого.</remarks>
+        public static readonly Error NotAnswerable = Error.Validation(
+            code: "Element.NotAnswerable",
+            description: "Element has no reference to check an answer against.",
+            metadata: new Dictionary<string, object> { ["target"] = "body" });
+
+        /// <summary>
         /// Создаёт ошибку эталонного числа, не помещающегося в ограничения по цифрам.
         /// </summary>
         /// <param name="integerDigits">Число цифр целой части после нормализации.</param>

@@ -7,7 +7,7 @@ namespace Sets.Domain.Elements;
 /// </summary>
 /// <remarks>
 /// <para>Эталон - внутренняя часть элемента: клиент получает его только после ответа,
-/// а сверку выполняет сервер (модуль Study).</para>
+/// а сверку выполняет сам элемент (<see cref="Evaluate"/>).</para>
 /// <para>Эталон без значения (<see langword="null"/>) - заглушка: элемент валиден, но не может быть
 /// засчитан как верный, пока автор его не заполнит (онтология §6.4).</para>
 /// </remarks>
@@ -27,6 +27,12 @@ public sealed record NumberInputPayload
     /// Допуск, в котором ответ считается верным.
     /// </summary>
     public Tolerance Tolerance { get; }
+
+    /// <summary>
+    /// Эталон для показа после ответа вместе с допуском, например <c>3.14 ± 0.02</c>;
+    /// <see langword="null"/>, если эталонного числа нет (заглушка).
+    /// </summary>
+    public string? Reference => Value is { } value ? NumberText.Reference(value.Value, Tolerance) : null;
 
     /// <summary>
     /// Инициализирует содержимое с уже проверенными частями.
@@ -62,7 +68,7 @@ public sealed record NumberInputPayload
     /// <para>Вопрос приходит без <see langword="null"/>: его отсутствие - нарушение схемы на границе
     /// (HTTP-запрос или документ хранилища), и его проверяет граница до вызова фабрики.
     /// Отсутствие эталонного числа - не нарушение: так хранится заглушка.</para>
-    /// </summary>
+    /// </remarks>
     /// <param name="question">Сырой вопрос; пробелы по краям отбрасываются.</param>
     /// <param name="value">Эталонное число; <see langword="null"/> - заглушка.</param>
     /// <param name="toleranceType">Вид допуска.</param>
@@ -97,6 +103,28 @@ public sealed record NumberInputPayload
             return toleranceResult.Errors;
 
         return new NumberInputPayload(questionResult.Value, number, toleranceResult.Value);
+    }
+
+    /// <summary>
+    /// Сверяет ответ с эталонным числом по допуску.
+    /// </summary>
+    /// <param name="candidate">Ответ, приведённый к числу.</param>
+    /// <returns>
+    /// Вердикт: <see cref="AnswerMatch.Exact"/> при числовом равенстве,
+    /// <see cref="AnswerMatch.Accepted"/> в пределах допуска,
+    /// иначе <see cref="AnswerMatch.Rejected"/> с отклонением ответа от эталона.
+    /// </returns>
+    public AnswerVerdict Evaluate(NumberValue candidate)
+    {
+        if (Value is not { } reference)
+            return AnswerVerdict.Rejected(null);
+
+        return reference.IsWithin(candidate, Tolerance) switch
+        {
+            AnswerMatch.Exact => AnswerVerdict.Exact(Reference!),
+            AnswerMatch.Accepted => AnswerVerdict.Accepted(Reference!),
+            _ => AnswerVerdict.Rejected(Reference, NumberText.Deviation(candidate.Value, reference.Value, Tolerance)),
+        };
     }
 
     /// <summary>

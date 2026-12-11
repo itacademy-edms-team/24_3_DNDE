@@ -7,14 +7,30 @@ namespace Sets.Domain.Elements;
 /// Представляет элемент набора типа "ввод текстового ответа": вопрос, эталоны и правило сверки.
 /// </summary>
 /// <remarks>
-/// <para>Проверку ответа выполняет сервер (модуль Study): эталоны клиенту не передаются.</para>
+/// <para>Проверку ответа выполняет сам элемент (<see cref="Evaluate"/>): эталоны клиенту не передаются.</para>
 /// </remarks>
-public sealed class TextInputElement : Element
+public sealed class TextInputElement : AnswerableElement
 {
     /// <summary>
     /// Возвращает содержимое элемента.
     /// </summary>
     public TextInputPayload Payload { get; private set; }
+
+    /// <inheritdoc />
+    /// <remarks>Элемент - заглушка, пока пуст вопрос или все эталоны.</remarks>
+    public override bool IsStub =>
+        Payload.Question.Value.Length == 0
+        || Payload.AcceptedAnswers.All(answer => answer.Value.Length == 0);
+
+    /// <inheritdoc />
+    public override string? Reference => Payload.Reference;
+
+    /// <summary>
+    /// Сверяет ответ с эталонами по правилу сверки.
+    /// </summary>
+    /// <param name="candidate">Ответ, приведённый к эталону.</param>
+    /// <returns>Вердикт об ответе.</returns>
+    public AnswerVerdict Evaluate(AcceptedAnswer candidate) => Payload.Evaluate(candidate);
 
     /// <summary>
     /// Инициализирует элемент с уже восстановленными из БД значениями.

@@ -87,6 +87,7 @@ public sealed class LayerDependencyTests
     public void Contracts_DoNotDependOnDomainOrInfrastructure()
     {
         AssertNoDependencies("Media.Contracts", ModuleDomainAndInfrastructure);
+        AssertNoDependencies("Sets.Contracts", ModuleDomainAndInfrastructure);
     }
 
     [Fact]

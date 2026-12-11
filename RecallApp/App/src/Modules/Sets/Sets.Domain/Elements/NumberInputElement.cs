@@ -7,14 +7,29 @@ namespace Sets.Domain.Elements;
 /// Представляет элемент набора типа "ввод числа": вопрос, эталонное число и допуск.
 /// </summary>
 /// <remarks>
-/// <para>Проверку ответа выполняет сервер (модуль Study): эталон клиенту не передаётся.</para>
+/// <para>Проверку ответа выполняет сам элемент (<see cref="Evaluate"/>): эталон клиенту не передаётся.</para>
 /// </remarks>
-public sealed class NumberInputElement : Element
+public sealed class NumberInputElement : AnswerableElement
 {
     /// <summary>
     /// Возвращает содержимое элемента.
     /// </summary>
     public NumberInputPayload Payload { get; private set; }
+
+    /// <inheritdoc />
+    /// <remarks>Элемент - заглушка, пока пуст вопрос или нет эталонного числа.</remarks>
+    public override bool IsStub =>
+        Payload.Question.Value.Length == 0 || Payload.Value is null;
+
+    /// <inheritdoc />
+    public override string? Reference => Payload.Reference;
+
+    /// <summary>
+    /// Сверяет ответ с эталонным числом по допуску.
+    /// </summary>
+    /// <param name="candidate">Ответ, приведённый к числу.</param>
+    /// <returns>Вердикт об ответе.</returns>
+    public AnswerVerdict Evaluate(NumberValue candidate) => Payload.Evaluate(candidate);
 
     /// <summary>
     /// Инициализирует элемент с уже восстановленными из БД значениями.

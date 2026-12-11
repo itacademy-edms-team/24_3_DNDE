@@ -45,6 +45,15 @@ public abstract class Element : HasDomainEventsBase, ISoftDeletable
     public Position Position { get; private set; }
 
     /// <summary>
+    /// Является ли элемент заглушкой: обязательное содержимое его типа пусто.
+    /// </summary>
+    /// <remarks>
+    /// Заглушка валидна по схеме и хранится на сервере, но в прохождение не попадает,
+    /// пока автор её не заполнит (онтология §6.4). Что считать пустым, определяет тип элемента.
+    /// </remarks>
+    public abstract bool IsStub { get; }
+
+    /// <summary>
     /// Возвращает временные метки элемента.
     /// </summary>
     /// <remarks>

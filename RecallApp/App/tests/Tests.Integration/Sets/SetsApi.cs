@@ -17,10 +17,15 @@ internal static class SetsApi
     public const string NumberInputType = "NumberInput";
 
     public static HttpClient CreateUserClient(this AppFactory factory)
+        => factory.CreateUserClient(out _);
+
+    /// <summary>Клиент нового пользователя; ownerId - идентификатор доменного пользователя (sub).</summary>
+    public static HttpClient CreateUserClient(this AppFactory factory, out Guid ownerId)
     {
+        ownerId = Guid.NewGuid();
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add(AppFactory.TestAuthHeader, "true");
-        client.DefaultRequestHeaders.Add(AppFactory.TestSubHeader, Guid.NewGuid().ToString());
+        client.DefaultRequestHeaders.Add(AppFactory.TestSubHeader, ownerId.ToString());
         return client;
     }
 
@@ -96,6 +101,21 @@ internal static class SetsApi
         params string[] acceptedAnswers)
     {
         var response = await PostAsync(client, TextInputsUrl(setId), new { question, acceptedAnswers });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    public static async Task<JsonElement> CreateNumberInputAsync(
+        HttpClient client,
+        Guid setId,
+        string question,
+        decimal? value,
+        string toleranceType = "Absolute",
+        decimal toleranceValue = 0)
+    {
+        var response = await PostAsync(
+            client, NumberInputsUrl(setId),
+            new { question, value, tolerance = new { type = toleranceType, value = toleranceValue } });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }

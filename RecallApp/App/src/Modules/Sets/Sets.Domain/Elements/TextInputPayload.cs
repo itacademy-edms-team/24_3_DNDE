@@ -7,7 +7,7 @@ namespace Sets.Domain.Elements;
 /// </summary>
 /// <remarks>
 /// <para>Эталон - внутренняя часть элемента: клиент получает его только после ответа,
-/// а сверку выполняет сервер (модуль Study).</para>
+/// а сверку выполняет сам элемент (<see cref="Evaluate"/>).</para>
 /// <para>Пустые значения - заглушка: элемент валиден, но не может быть засчитан как верный,
 /// пока автор его не заполнит (онтология §6.4).</para>
 /// </remarks>
@@ -27,6 +27,15 @@ public sealed record TextInputPayload
     /// Правило сверки ответа с эталоном.
     /// </summary>
     public TextInputMatchingRule MatchingRule { get; }
+
+    /// <summary>
+    /// Эталон для показа после ответа: непустые эталоны через « / »;
+    /// <see langword="null"/>, если все эталоны пусты (заглушка).
+    /// </summary>
+    public string? Reference =>
+        AcceptedAnswers.Any(answer => answer.Value.Length > 0)
+            ? string.Join(" / ", AcceptedAnswers.Where(answer => answer.Value.Length > 0).Select(answer => answer.Value))
+            : null;
     
     /// <summary>
     /// Инициализирует содержимое с уже проверенными частями.
@@ -111,6 +120,35 @@ public sealed record TextInputPayload
             return SetsDomainErrors.Element.AnswerCountInvalid(answers.Count);
 
         return new TextInputPayload(questionResult.Value, answers, matchingRule);    }
+
+    /// <summary>
+    /// Сверяет ответ с эталонами по правилу сверки.
+    /// </summary>
+    /// <param name="candidate">Ответ, приведённый к эталону.</param>
+    /// <returns>
+    /// Вердикт: <see cref="AnswerMatch.Exact"/> при посимвольном равенстве с любым эталоном,
+    /// <see cref="AnswerMatch.Accepted"/> при совпадении по правилу, иначе <see cref="AnswerMatch.Rejected"/>.
+    /// </returns>
+    /// <remarks>Совпавший эталон непуст, поэтому <see cref="Reference"/> у вердикта всегда заполнен.</remarks>
+    public AnswerVerdict Evaluate(AcceptedAnswer candidate)
+    {
+        var best = AnswerMatch.Rejected;
+
+        foreach (var answer in AcceptedAnswers)
+        {
+            var match = answer.Matches(candidate, MatchingRule);
+
+            if (match == AnswerMatch.Exact)
+                return AnswerVerdict.Exact(Reference!);
+
+            if (match == AnswerMatch.Accepted)
+                best = AnswerMatch.Accepted;
+        }
+
+        return best == AnswerMatch.Accepted
+            ? AnswerVerdict.Accepted(Reference!)
+            : AnswerVerdict.Rejected(Reference);
+    }
 
     /// <summary>
     /// Сравнивает содержимое по значению: вопрос, правило сверки и эталоны по порядку.

@@ -64,6 +64,19 @@ public interface IElementRepository
     Task<Element?> FindAsync(SetId setId, ElementId elementId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Находит активный элемент по идентификатору в наборах владельца.
+    /// </summary>
+    /// <remarks>
+    /// Для чтения вне агрегатных операций (прохождение): объект не отслеживается.
+    /// Чужой и удалённый элемент неотличимы.
+    /// </remarks>
+    /// <param name="ownerId">Идентификатор владельца набора.</param>
+    /// <param name="elementId">Идентификатор элемента.</param>
+    /// <param name="cancellationToken">Токен отмены.</param>
+    /// <returns>Элемент или <see langword="null"/>, если элемента нет либо он принадлежит другому владельцу.</returns>
+    Task<Element?> FindForPassingAsync(Guid ownerId, ElementId elementId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Считает число активных элементов набора.
     /// </summary>
     /// <param name="setId">Идентификатор набора, владение которым проверено.</param>

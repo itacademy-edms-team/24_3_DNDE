@@ -76,6 +76,20 @@ internal sealed class ElementRepository(SetsDbContext context) : IElementReposit
             element => element.Id == elementId && element.SetId == setId,
             cancellationToken);
 
+    public async Task<Element?> FindForPassingAsync(
+        Guid ownerId,
+        ElementId elementId,
+        CancellationToken cancellationToken) =>
+        await context.Elements
+            .AsNoTracking()
+            .Where(element => element.Id == elementId)
+            .Join(
+                context.Sets.Where(set => set.OwnerId == ownerId),
+                element => element.SetId,
+                set => set.Id,
+                (element, _) => element)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public Task<int> CountActiveAsync(SetId setId, CancellationToken cancellationToken) =>
         context.Elements.CountAsync(element => element.SetId == setId, cancellationToken);
 

@@ -6,7 +6,7 @@ namespace Sets.Application.Elements;
 /// <remarks>
 /// <para>Идентификатор набора всегда приходит из пути, а не из тела запроса.</para>
 /// <para>Создание и правка идут через маршрут своего типа: тело запроса описывается типом элемента.
-/// Чтение, удаление и перестановка общие для всех типов.</para>
+/// Чтение, удаление, перестановка и проверка ответа общие для всех типов.</para>
 /// </remarks>
 public static class ElementRoute
 {
@@ -27,4 +27,7 @@ public static class ElementRoute
 
     /// <summary>Маршрут перестановки элемента.</summary>
     public const string Move = "{elementId:guid}/move";
+
+    /// <summary>Маршрут проверки ответа (в предпросмотре владельца).</summary>
+    public const string Check = "{elementId:guid}/check";
 }

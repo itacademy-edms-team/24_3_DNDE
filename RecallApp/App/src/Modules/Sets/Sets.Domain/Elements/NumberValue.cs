@@ -10,7 +10,7 @@ namespace Sets.Domain.Elements;
 /// <para>Целые значения хранятся тем же типом, что и дробные: отдельного целого типа нет.</para>
 /// <para>Хвостовые нули дробной части отбрасываются при создании: <c>4.00000</c> даёт <c>4</c>.</para>
 /// <para>Проверяет своё содержимое само: правила - в конструкторе,
-/// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
+/// <see cref="Create"/> и <see cref="Parse"/> повторяют их доменной ошибкой для ожидаемого ввода.
 /// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
 /// </remarks>
 public readonly record struct NumberValue
@@ -62,6 +62,57 @@ public readonly record struct NumberValue
             return SetsDomainErrors.Element.ValueInvalid(integerDigits, fractionDigits);
 
         return new NumberValue(value);
+    }
+
+    /// <summary>
+    /// Создаёт число из ответа пользователя, записанного текстом.
+    /// </summary>
+    /// <remarks>
+    /// <para>Запись свободная: пробелы по краям отбрасываются, запятая и точка равнозначны,
+    /// ведущий <c>+</c> допустим. Экспонента, буквы, пробелы между цифрами и второй разделитель - не число.</para>
+    /// </remarks>
+    /// <param name="raw">Ответ как введён; <see cref="string.Empty"/> - ответа нет.</param>
+    /// <returns>
+    /// Число либо ошибка <see cref="SetsDomainErrors.Element.AnswerInvalid"/>,
+    /// если текст не является числом, либо <see cref="SetsDomainErrors.Element.ValueInvalid"/>,
+    /// если число не помещается в ограничения.
+    /// </returns>
+    public static ErrorOr<NumberValue> Parse(string raw)
+    {
+        var text = raw?.Trim() ?? string.Empty;
+        var separator = text.IndexOf(',');
+
+        if (separator >= 0)
+            text = string.Concat(text.AsSpan(0, separator), ".", text.AsSpan(separator + 1));
+
+        var isDecimalParsed = decimal.TryParse(
+            text,
+            NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,
+            out var value);
+        if (text.Length == 0 || !isDecimalParsed)
+            return SetsDomainErrors.Element.AnswerInvalid("not a number");
+
+        return Create(value);
+    }
+
+    /// <summary>
+    /// Сравнивает ответ с эталоном по допуску.
+    /// </summary>
+    /// <param name="candidate">Ответ, приведённый к числу.</param>
+    /// <param name="tolerance">Допуск эталона; граница входит в окно.</param>
+    /// <returns>
+    /// <see cref="AnswerMatch.Exact"/> при числовом равенстве, <see cref="AnswerMatch.Accepted"/>
+    /// в пределах допуска, иначе <see cref="AnswerMatch.Rejected"/>.
+    /// </returns>
+    public AnswerMatch IsWithin(NumberValue candidate, Tolerance tolerance)
+    {
+        if (candidate.Value == Value)
+            return AnswerMatch.Exact;
+
+        return Math.Abs(candidate.Value - Value) <= tolerance.AllowedDeviationFor(Value)
+            ? AnswerMatch.Accepted
+            : AnswerMatch.Rejected;
     }
 
     /// <summary>

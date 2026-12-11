@@ -12,9 +12,11 @@ using Npgsql;
 using Sets.Application.Abstractions;
 using Sets.Application.Elements;
 using Sets.Application.Sets;
+using Sets.Contracts;
 using Sets.Domain;
 using Sets.Domain.Elements;
 using Sets.Infrastructure.Data;
+using Sets.Infrastructure.Contracts;
 using Sets.Infrastructure.Data.Idempotency;
 using Sets.Infrastructure.Data.Outbox;
 using Sets.Infrastructure.Data.Purge;
@@ -43,6 +45,8 @@ public static class SetsModule
         });
         services.AddScoped<ISetRepository, SetRepository>();
         services.AddScoped<IElementRepository, ElementRepository>();
+    services.AddScoped<ISetsPassingQuery, SetsPassingQuery>();
+    services.AddSingleton<IElementAnswerEvaluator, ElementAnswerEvaluator>();
         services.AddScoped<IPositionGenerator, LexoRankPositionGenerator>();
         services.AddScoped<ISetsIdempotencyStore, IdempotencyStore>();
         services.AddScoped<OutboxProcessor>();
@@ -363,6 +367,26 @@ public static class SetsModule
 
             var result = await sender.Send(
                 new MoveElementCommand(ids.Value.SetId, ids.Value.ElementId, previous.Value, next.Value),
+                cancellationToken);
+
+            return result.IsError ? result.Errors.ToProblem() : Results.Ok(result.Value);
+        });
+
+        group.MapPost($"/{ElementRoute.Check}", async (
+            Guid setId,
+            Guid elementId,
+            CheckElementAnswerRequest request,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var ids = ElementRouteIds(setId, elementId);
+            if (ids.IsError)
+                return ids.Errors.ToProblem();
+
+            // Отсутствие значения в теле - пустой ответ, а не ошибка схемы.
+            var answer = request.Answer ?? default;
+            var result = await sender.Send(
+                new CheckElementAnswerCommand(ids.Value.SetId, ids.Value.ElementId, answer),
                 cancellationToken);
 
             return result.IsError ? result.Errors.ToProblem() : Results.Ok(result.Value);

@@ -16,6 +16,11 @@ public sealed class FlashcardElement : Element
     /// </summary>
     public FlashcardPayload Payload { get; private set; }
 
+    /// <inheritdoc />
+    /// <remarks>Карточка - заглушка, пока пусты термин или определение.</remarks>
+    public override bool IsStub =>
+        Payload.Term.Value.Length == 0 || Payload.Definition.Value.Length == 0;
+
     /// <summary>
     /// Инициализирует карточку с уже восстановленными из БД значениями.
     /// </summary>

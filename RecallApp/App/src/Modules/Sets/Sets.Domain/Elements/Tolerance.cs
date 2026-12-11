@@ -8,7 +8,7 @@ namespace Sets.Domain.Elements;
 /// </summary>
 /// <remarks>
 /// <para>Абсолютный допуск сравнивается с самим отклонением, процентный - с долей эталона;
-/// граница входит в окно. Применяет допуск модуль Study при проверке ответа.</para>
+/// граница входит в окно. Применяет допуск эталона при сверке ответа (<see cref="NumberValue.IsWithin"/>).</para>
 /// <para>Проверяет своё содержимое само: правила - в конструкторе,
 /// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
 /// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
@@ -85,6 +85,19 @@ public readonly record struct Tolerance
 
         return new Tolerance(type, value);
     }
+
+    /// <summary>
+    /// Вычисляет максимальное отклонение ответа, которое ещё засчитывается для данного эталона.
+    /// </summary>
+    /// <param name="reference">Эталонное число.</param>
+    /// <returns>
+    /// Ширину окна: значение абсолютного допуска либо процент от модуля эталона.
+    /// У нулевого эталона с процентным допуском окно нулевой ширины - верно только точное совпадение.
+    /// </returns>
+    public decimal AllowedDeviationFor(decimal reference) =>
+        Type == ToleranceType.Percent
+            ? NumberValue.Normalize(Math.Abs(reference) * Value / 100)
+            : Value;
 
     /// <summary>
     /// Возвращает представление допуска в виде строки.
