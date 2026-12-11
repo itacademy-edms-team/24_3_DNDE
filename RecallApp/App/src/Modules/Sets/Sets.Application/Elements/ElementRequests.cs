@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ErrorOr;
 using Sets.Domain;
 using Sets.Domain.Elements;
@@ -120,7 +121,9 @@ public sealed record UpdateTextInputRequest(
 /// <param name="Type">Имя вида допуска; отсутствие - вид по умолчанию.</param>
 /// <param name="Value">Значение допуска - JSON-число; отсутствие или <see langword="null"/> - ноль,
 /// то есть только точное совпадение.</param>
-public sealed record ToleranceRequest(string? Type, decimal? Value);
+public sealed record ToleranceRequest(
+    string? Type,
+    [property: JsonConverter(typeof(StrictDecimalJsonConverter))] decimal? Value);
 
 /// <summary>
 /// Представляет содержимое элемента "ввод числа" в теле HTTP-запроса.
@@ -130,7 +133,7 @@ public sealed record ToleranceRequest(string? Type, decimal? Value);
 /// <param name="Tolerance">Допуск; отсутствие - абсолютный с нулём, то есть только точное совпадение.</param>
 public sealed record NumberInputContentRequest(
     string? Question,
-    decimal? Value,
+    [property: JsonConverter(typeof(StrictDecimalJsonConverter))] decimal? Value,
     ToleranceRequest? Tolerance)
 {
     /// <summary>
@@ -178,7 +181,7 @@ public sealed record NumberInputContentRequest(
 /// <see langword="null"/> - проверка версии не нужна.</param>
 public sealed record UpdateNumberInputRequest(
     string? Question,
-    decimal? Value,
+    [property: JsonConverter(typeof(StrictDecimalJsonConverter))] decimal? Value,
     ToleranceRequest? Tolerance,
     DateTimeOffset? UpdatedAt)
 {

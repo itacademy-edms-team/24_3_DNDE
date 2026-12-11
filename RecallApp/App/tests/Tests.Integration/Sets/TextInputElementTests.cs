@@ -236,7 +236,7 @@ public sealed class TextInputElementTests
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
 
         var response = await SetsApi.PostAsync(
-            client, $"{SetsApi.ElementsUrl(setId)}/number-inputs", new { question = "q", acceptedAnswers = new[] { "1" } });
+            client, $"{SetsApi.ElementsUrl(setId)}/unknown-type", new { question = "q", acceptedAnswers = new[] { "1" } });
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }

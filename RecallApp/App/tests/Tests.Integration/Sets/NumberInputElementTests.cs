@@ -108,6 +108,7 @@ public sealed class NumberInputElementTests
     [Theory]
     [InlineData("""{"question":"q","value":"abc"}""")]
     [InlineData("""{"question":"q","value":"3,14"}""")]
+    [InlineData("""{"question":"q","value":"4"}""")]
     [InlineData("""{"question":"q","value":true}""")]
     [InlineData("""{"question":"q","value":[]}""")]
     [InlineData("""{"question":"q","value":"NaN"}""")]
@@ -185,11 +186,12 @@ public sealed class NumberInputElementTests
     {
         using var client = _factory.CreateUserClient();
         var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
-        var id = SetsApi.IdOf(await ReadAsync(await PostAsync(client, SetsApi.NumberInputsUrl(setId),
-            """{"question":"q","value":3.14}""")));
+        var created = await ReadAsync(await PostAsync(client, SetsApi.NumberInputsUrl(setId),
+            """{"question":"q","value":3.14}"""));
+        var id = SetsApi.IdOf(created);
 
         var response = await PutAsync(client, $"{SetsApi.NumberInputsUrl(setId)}/{id}",
-            """{"question":"Число пи?","value":3.1416,"tolerance":{"type":"Absolute","value":0.01},"updatedAt":"2026-12-10T10:00:00.000000+00:00"}""");
+            $$"""{"question":"Число пи?","value":3.1416,"tolerance":{"type":"Absolute","value":0.01},"updatedAt":"{{SetsApi.UpdatedAtOf(created):O}}"}""");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var element = await ReadAsync(response);
@@ -216,6 +218,29 @@ public sealed class NumberInputElementTests
             $$$"""{"question":"q2","value":5,"updatedAt":"{{{stale:o}}}"}""");
 
         await SetsApi.AssertProblemAsync(response, HttpStatusCode.Conflict, "Element.StaleVersion", "body.updatedAt");
+    }
+
+    /// <summary>При замене числа тоже должны быть JSON-числами: строка с числом - нарушение схемы, элемент не меняется.</summary>
+    [Theory]
+    [InlineData("""{"question":"q2","value":"5"}""")]
+    [InlineData("""{"question":"q2","value":5,"tolerance":{"type":"Absolute","value":"0.01"}}""")]
+    public async Task Update_NumberInput_NumberAsString_Returns400WithPayloadInvalidCode(string json)
+    {
+        using var client = _factory.CreateUserClient();
+        var setId = SetsApi.IdOf(await SetsApi.CreateSetAsync(client));
+        var created = await ReadAsync(await PostAsync(client, SetsApi.NumberInputsUrl(setId),
+            """{"question":"q","value":4}"""));
+        var id = SetsApi.IdOf(created);
+
+        await SetsApi.AssertProblemAsync(
+            await PutAsync(client, $"{SetsApi.NumberInputsUrl(setId)}/{id}", json),
+            HttpStatusCode.BadRequest, "Element.PayloadInvalid", "element.payload");
+
+        var page = await SetsApi.ReadPageAsync(client, setId);
+        var single = Assert.Single(page.Items);
+        Assert.Equal(id, SetsApi.IdOf(single));
+        Assert.Equal(4m, single.GetProperty("payload").GetProperty("value").GetDecimal());
+        Assert.Equal(SetsApi.UpdatedAtOf(created), SetsApi.UpdatedAtOf(single));
     }
 
     /// <summary>Элемент есть, но другого типа: по чужому маршруту он "не найден".</summary>

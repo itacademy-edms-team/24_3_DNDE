@@ -17,8 +17,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task GetForPassing_ReturnsLiveElementsWithoutStubsAndWithoutReference()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Для прохождения")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
 
         var cardId = SetsApi.IdOf(await SetsApi.CreateFlashcardAsync(client, setId, "кот", "cat"));
         await SetsApi.CreateFlashcardAsync(client, setId, "", "");
@@ -51,8 +52,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task GetForPassing_OnlyStubs_ReturnsEmptyList()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Только заглушки")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
 
         await SetsApi.CreateFlashcardAsync(client, setId, "", "");
         await SetsApi.CreateTextInputAsync(client, setId, "", "");
@@ -66,8 +68,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task GetForPassing_ForeignOrDeletedSet_ReturnsSetNotFound()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Чужой")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
         await SetsApi.CreateFlashcardAsync(client, setId, "кот", "cat");
 
         var foreign = await Query().GetForPassingAsync(Guid.NewGuid(), setId, CancellationToken.None);
@@ -83,8 +86,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task Evaluate_TextAnswer_ReturnsVerdictByCurrentVersion()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Сверка")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
         var elementId = (await SetsApi.CreateTextInputAsync(client, setId, "Столица Франции?", "Париж")).GetProperty("id").GetGuid();
 
         var accepted = await Query().EvaluateAsync(ownerId, elementId, Json("\"париж\""), CancellationToken.None);
@@ -104,8 +108,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task Evaluate_NumberAnswer_ReturnsVerdictWithDeviation()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Сверка числа")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
         var elementId = SetsApi.IdOf(await SetsApi.CreateNumberInputAsync(client, setId, "Сколько?", 3.14m, "Absolute", 0.02m));
 
         var verdict = await Query().EvaluateAsync(ownerId, elementId, Json("\"3,17\""), CancellationToken.None);
@@ -119,8 +124,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task Evaluate_Flashcard_IsNotAnswerable()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Карточка")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
         var elementId = (await SetsApi.CreateFlashcardAsync(client, setId, "кот", "cat")).GetProperty("id").GetGuid();
 
         var result = await Query().EvaluateAsync(ownerId, elementId, Json("\"кот\""), CancellationToken.None);
@@ -131,8 +137,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task Evaluate_MissingForeignDeletedOrBlank_IsNotFoundOrRejected()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Ошибки")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
         var elementId = (await SetsApi.CreateTextInputAsync(client, setId, "Столица Франции?", "Париж")).GetProperty("id").GetGuid();
 
         Assert.Equal("Element.NotFound", (await Query().EvaluateAsync(ownerId, Guid.NewGuid(), Json("\"x\""), CancellationToken.None)).FirstError.Code);
@@ -149,8 +156,9 @@ public sealed class SetsPassingQueryTests(AppFactory factory)
     [DatabaseFact]
     public async Task Evaluate_AnswerThatIsNotAValue_IsAnswerInvalid()
     {
-        using var client = factory.CreateUserClient(out var ownerId);
+        using var client = factory.CreateUserClient(out var sub);
         var setId = (await SetsApi.CreateSetAsync(client, "Мусор")).GetProperty("id").GetGuid();
+        var ownerId = await factory.ResolveOwnerIdAsync(sub);
         var numberId = (await SetsApi.CreateNumberInputAsync(client, setId, "Сколько?", 4, "Absolute", 0)).GetProperty("id").GetGuid();
 
         var result = await Query().EvaluateAsync(ownerId, numberId, Json("\"abc\""), CancellationToken.None);

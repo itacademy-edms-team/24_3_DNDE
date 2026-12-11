@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Accounts.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Tests.Integration.Sets;
 
@@ -29,6 +32,18 @@ internal static class SetsApi
         return client;
     }
 
+    /// <summary>Доменный идентификатор пользователя по sub: JIT-провижининг выдаёт свой id, отличный от токена.
+    /// Работает только после первого запроса клиента - до него доменного пользователя нет.</summary>
+    public static async Task<Guid> ResolveOwnerIdAsync(this AppFactory factory, Guid keycloakSub)
+    {
+        using var scope = factory.Services.CreateScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        return await accounts.Users
+            .Where(user => user.KeycloakSub == keycloakSub)
+            .Select(user => user.Id)
+            .SingleAsync();
+    }
+    
     public static string ElementsUrl(Guid setId) => $"/api/sets/{setId}/elements";
 
     public static string FlashcardsUrl(Guid setId) => $"{ElementsUrl(setId)}/flashcards";
