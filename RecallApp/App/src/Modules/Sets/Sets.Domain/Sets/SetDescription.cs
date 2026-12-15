@@ -19,7 +19,7 @@ public readonly record struct SetDescription
     /// <summary>
     /// Инициализирует описание с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение описания; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <param name="value">Значение описания; недопустимые значения - исключения.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> длиннее <see cref="SetConstraints.DescriptionMaxLength"/>.
@@ -43,11 +43,11 @@ public readonly record struct SetDescription
     /// <summary>
     /// Создаёт описание из сырой строки, нормализуя её.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Set.DescriptionTooLong"/>.
+    /// </remarks>
     /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - описания нет.</param>
-    /// <returns>
-    /// Нормализованное описание
-    /// либо ошибка <see cref="SetsDomainErrors.Set.DescriptionTooLong"/>.
-    /// </returns>
+    /// <returns>Нормализованное описание или доменные ошибки.</returns>
     public static ErrorOr<SetDescription> Create(string raw)
     {
         var trimmed = raw?.Trim();

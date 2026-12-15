@@ -13,7 +13,7 @@ public readonly record struct ElementQuestion
     /// <summary>
     /// Инициализирует вопрос с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение вопроса; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <param name="value">Значение вопроса; недопустимые значения - исключения.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> длиннее <see cref="ElementConstraints.QuestionMaxLength"/>.
@@ -37,9 +37,11 @@ public readonly record struct ElementQuestion
     /// <summary>
     /// Создаёт вопрос из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - если вопрос не задан
-    /// (или нужна заглушка).</param>
-    /// <returns>Новый вопрос или ошибка <see cref="SetsDomainErrors.Element.QuestionTooLong"/>.</returns>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.QuestionTooLong"/>.
+    /// </remarks>
+    /// <param name="raw">Сырое значение; пустая строка - вопрос не задан (заглушка).</param>
+    /// <returns>Новый вопрос или доменные ошибки.</returns>
     public static ErrorOr<ElementQuestion> Create(string raw)
     {
         var trimmed = raw?.Trim() ?? string.Empty;

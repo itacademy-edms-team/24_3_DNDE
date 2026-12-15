@@ -59,6 +59,11 @@ public sealed record NumberInputPayload
     /// Создаёт содержимое элемента, проверяя вопрос, эталонное число и допуск.
     /// </summary>
     /// <remarks>
+    /// <para>Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.QuestionTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.ValueInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.ToleranceTypeInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.ToleranceInvalid"/>.</para>
     /// <para>Проверяет своё содержимое само: правила - в конструкторе,
     /// здесь они повторены доменной ошибкой для ожидаемого ввода.</para>
     /// <para>Вопрос приходит без <see langword="null"/>: его отсутствие - нарушение схемы на границе
@@ -69,11 +74,7 @@ public sealed record NumberInputPayload
     /// <param name="value">Эталонное число; <see langword="null"/> - заглушка.</param>
     /// <param name="toleranceType">Вид допуска.</param>
     /// <param name="toleranceValue">Значение допуска.</param>
-    /// <returns>
-    /// Содержимое элемента либо ошибка:
-    /// <see cref="SetsDomainErrors.Element.QuestionTooLong"/>, <see cref="SetsDomainErrors.Element.ValueInvalid"/>,
-    /// <see cref="SetsDomainErrors.Element.ToleranceTypeInvalid"/>, <see cref="SetsDomainErrors.Element.ToleranceInvalid"/>.
-    /// </returns>
+    /// <returns>Содержимое элемента или доменные ошибки.</returns>
     public static ErrorOr<NumberInputPayload> Create(
         string question,
         decimal? value,
@@ -127,10 +128,7 @@ public sealed record NumberInputPayload
     /// Сравнивает содержимое по значению: вопрос, эталонное число и допуск.
     /// </summary>
     /// <param name="other">Другое содержимое.</param>
-    /// <returns>
-    /// <see langword="true"/>, если содержимое совпадает,
-    /// иначе <see langword="false"/>.
-    /// </returns>
+    /// <returns><see langword="true"/>, если содержимое совпадает.</returns>
     public bool Equals(NumberInputPayload? other) =>
         other is not null
         && Question == other.Question
@@ -140,7 +138,6 @@ public sealed record NumberInputPayload
     /// <summary>
     /// Вычисляет хеш-код по значению содержимого.
     /// </summary>
-    /// <returns>Хеш-код.</returns>
     public override int GetHashCode()
     {
         var hash = new HashCode();

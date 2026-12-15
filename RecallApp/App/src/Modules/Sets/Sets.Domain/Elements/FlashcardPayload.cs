@@ -37,8 +37,8 @@ public sealed record FlashcardPayload
     /// </summary>
     /// <param name="term">Термин.</param>
     /// <param name="definition">Определение.</param>
-    /// <param name="frontImageId">Идентификатор изображения лицевой стороны; конструктор допускает любое значение.</param>
-    /// <param name="backImageId">Идентификатор изображения оборотной стороны; конструктор допускает любое значение.</param>
+    /// <param name="frontImageId">Идентификатор изображения лицевой стороны; недопустимые значения - исключения.</param>
+    /// <param name="backImageId">Идентификатор изображения оборотной стороны; недопустимые значения - исключения.</param>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="frontImageId"/> или <paramref name="backImageId"/> равен <see cref="Guid.Empty"/>:
     /// отсутствие изображения выражается <see langword="null"/>.
@@ -62,15 +62,17 @@ public sealed record FlashcardPayload
     /// <summary>
     /// Создаёт содержимое флеш-карточки, проверяя термин, определение и изображения.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.TermTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.ImageInvalid"/>.
+    /// </remarks>
     /// <param name="term">Сырой термин; пробелы по краям отбрасываются; пустая строка - заглушка.</param>
     /// <param name="definition">Сырое определение; пробелы по краям отбрасываются; пустая строка - заглушка.</param>
     /// <param name="frontImageId">Идентификатор изображения лицевой стороны или <see langword="null"/>.</param>
     /// <param name="backImageId">Идентификатор изображения оборотной стороны или <see langword="null"/>.</param>
-    /// <returns>
-    /// Содержимое карточки либо ошибка:
-    /// <see cref="SetsDomainErrors.Element.TermTooLong"/>, <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>,
-    /// <see cref="SetsDomainErrors.Element.ImageInvalid"/>.
-    /// </returns>
+    /// <returns>Содержимое карточки или доменные ошибки.</returns>
     public static ErrorOr<FlashcardPayload> Create(
         string term,
         string definition,
@@ -95,10 +97,7 @@ public sealed record FlashcardPayload
     /// Сравнивает содержимое по значению: термин, определение и изображения сторон.
     /// </summary>
     /// <param name="other">Другое содержимое.</param>
-    /// <returns>
-    /// <see langword="true"/>, если содержимое совпадает,
-    /// иначе <see langword="false"/>.
-    /// </returns>
+    /// <returns><see langword="true"/>, если содержимое совпадает.</returns>
     public bool Equals(FlashcardPayload? other) =>
         other is not null
         && Term == other.Term

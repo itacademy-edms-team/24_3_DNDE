@@ -50,10 +50,12 @@ public interface ISetRepository
     /// <summary>
     /// Сохраняет изменения, накопленные в хранилище.
     /// </summary>
-    /// <param name="cancellationToken">Токен отмены.</param>
-    /// <returns>
-    /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Set.StaleVersion"/>,
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Set.StaleVersion"/>,
     /// если набор успел изменить другой запрос.
-    /// </returns>
+    /// </remarks>
+    /// <param name="cancellationToken">Токен отмены.</param>
+    /// <returns><see cref="Result.Success"/> или доменные ошибки.</returns>
     Task<ErrorOr<Success>> SaveChangesAsync(CancellationToken cancellationToken);
 }

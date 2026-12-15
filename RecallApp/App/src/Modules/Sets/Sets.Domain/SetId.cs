@@ -39,8 +39,11 @@ public readonly record struct SetId
     /// <summary>
     /// Создаёт идентификатор по значению.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Set.IdInvalid"/>.
+    /// </remarks>
     /// <param name="value">Значение идентификатора.</param>
-    /// <returns>Идентификатор либо <see cref="SetsDomainErrors.Set.IdInvalid"/>.</returns>
+    /// <returns>Идентификатор или доменные ошибки.</returns>
     public static ErrorOr<SetId> Create(Guid value) =>
         value == Guid.Empty ? SetsDomainErrors.Set.IdInvalid : new SetId(value);
 

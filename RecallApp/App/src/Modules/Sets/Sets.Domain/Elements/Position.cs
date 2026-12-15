@@ -13,15 +13,13 @@ namespace Sets.Domain.Elements;
 /// </remarks>
 public readonly record struct Position : IComparable<Position>
 {
-    /// <summary>
-    /// Значение позиции (ранг).
-    /// </summary>
+    /// <summary>Значение позиции (ранг).</summary>
     public string Value { get; }
 
     /// <summary>
     /// Инициализирует позицию с уже проверенным значением ранга.
     /// </summary>
-    /// <param name="value">Значение ранга; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <param name="value">Значение ранга; недопустимые значения - исключения.</param>
     /// <exception cref="InvalidOperationException"><paramref name="value"/> пусто.</exception>
     private Position(string? value)
     {
@@ -35,8 +33,11 @@ public readonly record struct Position : IComparable<Position>
     /// <summary>
     /// Создаёт позицию из значения ранга.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.PositionRequired"/>.
+    /// </remarks>
     /// <param name="value">Ранг из генератора или из хранилища; <see cref="string.Empty"/> - ошибка.</param>
-    /// <returns>Позиция либо ошибка <see cref="SetsDomainErrors.Element.PositionRequired"/>.</returns>
+    /// <returns>Позиция или доменные ошибки.</returns>
     public static ErrorOr<Position> Create(string value) =>
         string.IsNullOrEmpty(value)
             ? SetsDomainErrors.Element.PositionRequired
@@ -46,11 +47,7 @@ public readonly record struct Position : IComparable<Position>
     /// Сравнивает позиции по порядковому значению строки.
     /// </summary>
     /// <param name="other">Позиция для сравнения.</param>
-    /// <returns>
-    /// Отрицательное число: эта позиция меньше позиции для сравнения;
-    /// ноль: эта позиция равна позиции для сравнения;
-    /// положительное число: эта позиция больше позиции для сравнения.
-    /// </returns>
+    /// <returns>Результат порядкового сравнения рангов (соглашение <see cref="IComparable{T}"/>).</returns>
     public int CompareTo(Position other) => string.CompareOrdinal(Value, other.Value);
 
     /// <summary>

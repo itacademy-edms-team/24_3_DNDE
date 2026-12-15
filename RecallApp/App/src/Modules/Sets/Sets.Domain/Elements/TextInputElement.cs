@@ -33,7 +33,7 @@ public sealed class TextInputElement : AnswerableElement
     public AnswerVerdict Evaluate(AcceptedAnswer candidate) => Payload.Evaluate(candidate);
 
     /// <summary>
-    /// Инициализирует элемент с уже восстановленными из БД значениями.
+    /// Инициализирует элемент с уже проверенными значениями.
     /// </summary>
     /// <remarks>
     /// О единственном конструкторе и порядке присвоения служебных меток - <see cref="Element(ElementId, SetId, Position)"/>.
@@ -59,9 +59,7 @@ public sealed class TextInputElement : AnswerableElement
     /// Создаёт элемент на указанной позиции.
     /// </summary>
     /// <remarks>
-    /// <para>Попадание позиции в диапазон набора и её уникальность обеспечивает вызывающий код,
-    /// вычисляющий порядок.</para>
-    /// <para>Значения уже проверены своими value objects. Появление правил между VO - ErrorOr</para>
+    /// Контракт фабрики наследника (позиция, проверенные value objects) - <see cref="Element"/>.
     /// </remarks>
     /// <param name="setId">Идентификатор набора.</param>
     /// <param name="position">Позиция в наборе.</param>
@@ -84,17 +82,15 @@ public sealed class TextInputElement : AnswerableElement
     /// Заменяет содержимое элемента целиком.
     /// </summary>
     /// <remarks>
-    /// <para>Если содержимое совпадает с текущим, элемент не меняется
-    /// и <see cref="AuditMetadata.UpdatedAt"/> не обновляется.</para>
-    /// <para>Клиент, прочитавший устаревшую версию, получает ошибку вместо тихой перезаписи чужого изменения.</para>
+    /// <para>Возможные ошибки: <see cref="SetsDomainErrors.Element.StaleVersion"/>.</para>
+    /// <para>Семантика замены содержимого - <see cref="Element"/>.</para>
     /// </remarks>
     /// <param name="payload">Новое содержимое.</param>
-    /// <param name="knownUpdatedAtUtc">Момент последнего изменения в UTC, прочитанный клиентом;
-    /// <see langword="null"/> - проверка версии не нужна.</param>
+    /// <param name="knownUpdatedAtUtc">См. <see cref="Element.EnsureUnchangedSince(DateTimeOffset?)"/>.</param>
     /// <param name="utcNow">Момент изменения элемента в UTC. Задаётся вызывающим кодом.</param>
     /// <returns>
     /// <see cref="ErrorOr.Updated"/>, если содержимое принято (в том числе когда оно не изменилось),
-    /// иначе <see cref="SetsDomainErrors.Element.StaleVersion"/>.
+    /// или доменные ошибки.
     /// </returns>
     public ErrorOr<Updated> ReplaceContent(
         TextInputPayload payload,

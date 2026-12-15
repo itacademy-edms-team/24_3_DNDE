@@ -37,8 +37,11 @@ public readonly record struct ElementId
     /// <summary>
     /// Создаёт идентификатор по значению.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.IdInvalid"/>.
+    /// </remarks>
     /// <param name="value">Значение идентификатора.</param>
-    /// <returns>Идентификатор либо <see cref="SetsDomainErrors.Element.IdInvalid"/>.</returns>
+    /// <returns>Идентификатор или доменные ошибки.</returns>
     public static ErrorOr<ElementId> Create(Guid value) =>
         value == Guid.Empty ? SetsDomainErrors.Element.IdInvalid : new ElementId(value);
 

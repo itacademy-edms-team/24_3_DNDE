@@ -20,23 +20,17 @@ namespace Sets.Domain.Sets;
 /// </remarks>
 public sealed class Set : HasDomainEventsBase, ISoftDeletable
 {
-    /// <summary>
-    /// Возвращает идентификатор набора.
-    /// </summary>
+    /// <summary>Идентификатор набора.</summary>
     public SetId Id { get; private set; }
 
-    /// <summary>
-    /// Возвращает идентификатор доменного пользователя, которому принадлежит набор.
-    /// </summary>
+    /// <summary>Идентификатор доменного пользователя, которому принадлежит набор.</summary>
     public Guid OwnerId { get; private set; }
 
-    /// <summary>
-    /// Возвращает название набора.
-    /// </summary>
+    /// <summary>Название набора.</summary>
     public SetTitle Title { get; private set; }
 
     /// <summary>
-    /// Возвращает описание набора.
+    /// Описание набора.
     /// </summary>
     /// <remarks>
     /// <see cref="SetDescription"/> хранит пустую строку, если описание не задано.
@@ -44,7 +38,7 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     public SetDescription Description { get; private set; }
 
     /// <summary>
-    /// Возвращает служебные временные метки набора.
+    /// Служебные временные метки набора.
     /// </summary>
     /// <remarks>
     /// При восстановлении из БД значение присваивает хранилище после конструктора.
@@ -52,7 +46,7 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     public AuditMetadata Audit { get; private set; } = null!;
 
     /// <summary>
-    /// Инициализирует набор с уже восстановленными из БД значениями.
+    /// Инициализирует набор с уже проверенными значениями.
     /// </summary>
     /// <remarks>
     /// <para>Конструктор единственный: его вызывает хранилище при чтении из БД
@@ -80,6 +74,7 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// Создаёт новый набор с указанными полями.
     /// </summary>
     /// <remarks>
+    /// <para>Возможные ошибки: <see cref="SetsDomainErrors.Set.UserUnresolved"/>.</para>
     /// <para>Значения уже проверены своими value objects. Появление правил между VO - ErrorOr.</para>
     /// <para>Владелец задаётся идентификатором без value object,
     /// поэтому отсутствие владелька - доменная ошибка, а не исключение.</para>
@@ -88,10 +83,7 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// <param name="title">Название набора.</param>
     /// <param name="description">Описание набора.</param>
     /// <param name="utcNow">Момент создания набора в UTC. Задаётся вызывающим кодом.</param>
-    /// <returns>
-    /// Новый набор в состоянии «активен» либо ошибка:
-    /// <see cref="SetsDomainErrors.Set.UserUnresolved"/>.
-    /// </returns>
+    /// <returns>Новый набор в состоянии «активен» или доменные ошибки.</returns>
     public static ErrorOr<Set> Create(Guid ownerId, SetTitle title, SetDescription description, DateTimeOffset utcNow)
     {
         if (ownerId == Guid.Empty)
@@ -107,6 +99,7 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// Заменяет название и описание набора целиком.
     /// </summary>
     /// <remarks>
+    /// <para>Возможные ошибки: <see cref="SetsDomainErrors.Set.StaleVersion"/>.</para>
     /// <para>Если значения совпадают с текущими,
     /// набор не меняется и <see cref="AuditMetadata.UpdatedAt"/> не обновляется.</para>
     /// <para>У набора нет токена конкурентности: проверка идёт только по метке клиента.
@@ -121,7 +114,7 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// и применяется, только если значения полей изменились.</param>
     /// <returns>
     /// <see cref="ErrorOr.Updated"/>, если поля приведены к переданным значениям
-    /// (в том числе когда они уже совпадали), иначе <see cref="SetsDomainErrors.Set.StaleVersion"/>.
+    /// (в том числе когда они уже совпадали), или доменные ошибки.
     /// </returns>
     public ErrorOr<Updated> Replace(
         SetTitle newTitle,
@@ -154,17 +147,15 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// Помечает набор как удалённый.
     /// </summary>
     /// <remarks>
-    /// Пометка идемпотентна: нельзя изменить состояние уже установленной пометки.
-    /// При первой пометке <see cref="AuditMetadata.UpdatedAt"/> становится равным моменту удаления.
-    /// Физически строку удаляет фоновая чистка по истечении срока хранения.
+    /// <para>Возможные ошибки: <see cref="SetsDomainErrors.Set.StaleVersion"/>.</para>
+    /// <para>Пометка идемпотентна: нельзя изменить состояние уже установленной пометки.</para>
+    /// <para>При первой пометке <see cref="AuditMetadata.UpdatedAt"/> становится равным моменту удаления.</para>
+    /// <para>Физически строку удаляет фоновая чистка по истечении срока хранения.</para>
     /// </remarks>
     /// <param name="utcNow">Текущий момент в UTC, который станет меткой. Задаётся вызывающим кодом.</param>
     /// <param name="knownUpdatedAtUtc">Момент последнего изменения, прочитанный клиентом;
     /// <see langword="null"/>, если проверка версии не нужна.</param>
-    /// <returns>
-    /// <see cref="Result.Success"/>
-    /// либо <see cref="SetsDomainErrors.Set.StaleVersion"/>.
-    /// </returns>
+    /// <returns><see cref="Result.Success"/> или доменные ошибки.</returns>
     public ErrorOr<Success> MarkDeleted(DateTimeOffset utcNow, DateTimeOffset? knownUpdatedAtUtc = null)
     {
         if (knownUpdatedAtUtc < Audit.UpdatedAt)
@@ -180,12 +171,12 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// <summary>
     /// Проверяет, что в набор можно добавить ещё один элемент.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Set.ElementLimitReached"/>.
+    /// </remarks>
     /// <param name="activeElementCount">Число активных элементов набора,
     /// посчитанное в той же транзакции, что и добавление нового элемента.</param>
-    /// <returns>
-    /// <see cref="Result.Success"/>, если можно,
-    /// иначе <see cref="SetsDomainErrors.Set.ElementLimitReached"/>.
-    /// </returns>
+    /// <returns><see cref="Result.Success"/> или доменные ошибки.</returns>
     public ErrorOr<Success> EnsureCanAddElement(int activeElementCount) =>
         activeElementCount >= SetConstraints.MaxElements
             ? SetsDomainErrors.Set.ElementLimitReached(SetConstraints.MaxElements)

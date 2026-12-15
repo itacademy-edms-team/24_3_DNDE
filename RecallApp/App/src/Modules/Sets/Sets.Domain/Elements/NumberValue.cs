@@ -20,7 +20,7 @@ public readonly record struct NumberValue
     /// <summary>
     /// Инициализирует число с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение; конструктор допускает любое.</param>
+    /// <param name="value">Значение; недопустимые значения - исключения.</param>
     /// <exception cref="InvalidOperationException">
     /// После нормализации в числе больше <see cref="ElementConstraints.ValueIntegerDigitsMax"/> цифр
     /// целой части либо <see cref="ElementConstraints.ValueFractionDigitsMax"/> знаков дробной части.
@@ -45,8 +45,11 @@ public readonly record struct NumberValue
     /// <summary>
     /// Создаёт эталон из числа, нормализуя его.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.ValueInvalid"/>.
+    /// </remarks>
     /// <param name="value">Число; знак любой, ноль допустим.</param>
-    /// <returns>Новый эталон или ошибка <see cref="SetsDomainErrors.Element.ValueInvalid"/>.</returns>
+    /// <returns>Новый эталон или доменные ошибки.</returns>
     public static ErrorOr<NumberValue> Create(decimal value)
     {
         value = Normalize(value);
@@ -61,15 +64,14 @@ public readonly record struct NumberValue
     /// Создаёт число из ответа пользователя, записанного текстом.
     /// </summary>
     /// <remarks>
+    /// <para>Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.AnswerInvalid"/> (текст не является числом),
+    /// <see cref="SetsDomainErrors.Element.ValueInvalid"/> (число не помещается в ограничения).</para>
     /// <para>Запись свободная: пробелы по краям отбрасываются, запятая и точка равнозначны,
     /// ведущий <c>+</c> допустим. Экспонента, буквы, пробелы между цифрами и второй разделитель - не число.</para>
     /// </remarks>
     /// <param name="raw">Ответ как введён; <see cref="string.Empty"/> - ответа нет.</param>
-    /// <returns>
-    /// Число либо ошибка <see cref="SetsDomainErrors.Element.AnswerInvalid"/>,
-    /// если текст не является числом, либо <see cref="SetsDomainErrors.Element.ValueInvalid"/>,
-    /// если число не помещается в ограничения.
-    /// </returns>
+    /// <returns>Число или доменные ошибки.</returns>
     public static ErrorOr<NumberValue> Parse(string raw)
     {
         var text = raw?.Trim() ?? string.Empty;

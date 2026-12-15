@@ -41,7 +41,7 @@ public sealed record TextInputPayload
     /// Инициализирует содержимое с уже проверенными частями.
     /// </summary>
     /// <param name="question">Вопрос.</param>
-    /// <param name="acceptedAnswers">Эталоны; конструктор допускает любое значение, включая <see langword="null"/>.</param>
+    /// <param name="acceptedAnswers">Эталоны; недопустимые значения - исключения.</param>
     /// <param name="matchingRule">Правило сверки.</param>
     /// <exception cref="ArgumentNullException"><paramref name="acceptedAnswers"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -77,6 +77,11 @@ public sealed record TextInputPayload
     /// Создаёт содержимое элемента, проверяя вопрос, эталоны и правило сверки.
     /// </summary>
     /// <remarks>
+    /// <para>Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.MatchingRuleInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.QuestionTooLong"/>,
+    /// <see cref="SetsDomainErrors.Element.AnswerCountInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.AnswerTooLong"/>.</para>
     /// <para>Проверяет своё содержимое само: правила - в конструкторе,
     /// здесь они повторены доменной ошибкой для ожидаемого ввода.</para>
     /// <para>Значения приходят без <see langword="null"/>: отсутствие значения - нарушение схемы на границе
@@ -85,11 +90,7 @@ public sealed record TextInputPayload
     /// <param name="question">Сырой вопрос; пробелы по краям отбрасываются.</param>
     /// <param name="acceptedAnswers">Сырые эталоны; пробелы по краям отбрасываются.</param>
     /// <param name="matchingRule">Правило сверки; по умолчанию <see cref="TextInputMatchingRule.IgnoreCase"/>.</param>
-    /// <returns>
-    /// Содержимое элемента либо ошибка:
-    /// <see cref="SetsDomainErrors.Element.MatchingRuleInvalid"/>, <see cref="SetsDomainErrors.Element.QuestionTooLong"/>,
-    /// <see cref="SetsDomainErrors.Element.AnswerCountInvalid"/>, <see cref="SetsDomainErrors.Element.AnswerTooLong"/>.
-    /// </returns>
+    /// <returns>Содержимое элемента или доменные ошибки.</returns>
     public static ErrorOr<TextInputPayload> Create(
         string question,
         IReadOnlyList<string> acceptedAnswers,
@@ -151,10 +152,7 @@ public sealed record TextInputPayload
     /// Сравнивает содержимое по значению: вопрос, правило сверки и эталоны по порядку.
     /// </summary>
     /// <param name="other">Другое содержимое.</param>
-    /// <returns>
-    /// <see langword="true"/>, если содержимое совпадает,
-    /// иначе <see langword="false"/>.
-    /// </returns>
+    /// <returns><see langword="true"/>, если содержимое совпадает.</returns>
     public bool Equals(TextInputPayload? other) =>
         other is not null
         && Question == other.Question
@@ -164,7 +162,6 @@ public sealed record TextInputPayload
     /// <summary>
     /// Вычисляет хеш-код по значению содержимого.
     /// </summary>
-    /// <returns>Хеш-код.</returns>
     public override int GetHashCode()
     {
         var hash = new HashCode();

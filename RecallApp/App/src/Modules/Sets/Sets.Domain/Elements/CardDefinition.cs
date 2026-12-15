@@ -18,7 +18,7 @@ public readonly record struct CardDefinition
     /// <summary>
     /// Инициализирует определение с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение определения; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <param name="value">Значение определения; недопустимые значения - исключения.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> длиннее <see cref="ElementConstraints.DefinitionMaxLength"/>.
@@ -37,9 +37,11 @@ public readonly record struct CardDefinition
     /// <summary>
     /// Создаёт определение из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - если определение не задано
-    /// (или нужна заглушка).</param>
-    /// <returns>Новое определение или ошибка <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>.</returns>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>.
+    /// </remarks>
+    /// <param name="raw">Сырое значение; пустая строка - определение не задано (заглушка).</param>
+    /// <returns>Новое определение или доменные ошибки.</returns>
     public static ErrorOr<CardDefinition> Create(string raw)
     {
         var trimmed = raw?.Trim() ?? string.Empty;

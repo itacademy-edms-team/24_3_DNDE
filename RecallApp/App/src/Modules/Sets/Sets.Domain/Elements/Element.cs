@@ -19,19 +19,18 @@ namespace Sets.Domain.Elements;
 /// Пока элемент помечен, но ещё не удалён, он недоступен для чтения и правки.</para>
 /// <para><see cref="AuditMetadata.UpdatedAt"/> обновляется при изменении содержимого за исключением смены позиции:
 /// перестановка считается изменением набора, и метка двигается у набора, а не у элемента.</para>
+/// <para>Замена содержимого идемпотентна по значению: совпавшее содержимое не меняет элемент
+/// и метку, а клиент с устаревшей версией получает ошибку вместо тихой перезаписи чужого изменения.</para>
 /// <para>Новый тип элемента - новый наследник: своё содержимое (value object в столбце jsonb)
-/// и своя фабрика; содержимое проверяют сами value objects.</para>
+/// и своя фабрика; содержимое проверяют сами value objects, а позицию для нового элемента
+/// вычисляет и гарантирует вызывающий код.</para>
 /// </remarks>
 public abstract class Element : HasDomainEventsBase, ISoftDeletable
 {
-    /// <summary>
-    /// Возвращает идентификатор элемента.
-    /// </summary>
+    /// <summary>Идентификатор элемента.</summary>
     public ElementId Id { get; private set; }
 
-    /// <summary>
-    /// Возвращает идентификатор набора, которому принадлежит элемент.
-    /// </summary>
+    /// <summary>Идентификатор набора, которому принадлежит элемент.</summary>
     public SetId SetId { get; private set; }
 
     /// <summary>
@@ -62,7 +61,7 @@ public abstract class Element : HasDomainEventsBase, ISoftDeletable
     public AuditMetadata Audit { get; private protected set; } = null!;
 
     /// <summary>
-    /// Инициализирует элемент с уже восстановленными из БД значениями.
+    /// Инициализирует элемент с уже проверенными значениями.
     /// </summary>
     /// <remarks>
     /// Конструктор единственный: его вызывает Entity Framework Core при чтении из БД
@@ -91,14 +90,13 @@ public abstract class Element : HasDomainEventsBase, ISoftDeletable
     /// Проверяет, что элемент не менялся с момента, известного клиенту.
     /// </summary>
     /// <remarks>
-    /// Доменная проверка сравнивает только метки: она не видит параллельных изменений
-    /// с той же меткой, эту часть закрывает токен конкурентности EF.
+    /// <para>Возможные ошибки: <see cref="SetsDomainErrors.Element.StaleVersion"/>.</para>
+    /// <para>Доменная проверка сравнивает только метки: она не видит параллельных изменений
+    /// с той же меткой, эту часть закрывает токен конкурентности EF.</para>
     /// </remarks>
     /// <param name="knownUpdatedAtUtc">Момент последнего изменения в UTC, прочитанный клиентом;
     /// <see langword="null"/> - клиент версию не передал, проверка не нужна.</param>
-    /// <returns>
-    /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Element.StaleVersion"/>.
-    /// </returns>
+    /// <returns><see cref="Result.Success"/> или доменные ошибки.</returns>
     protected ErrorOr<Success> EnsureUnchangedSince(DateTimeOffset? knownUpdatedAtUtc) =>
         knownUpdatedAtUtc < Audit.UpdatedAt
             ? SetsDomainErrors.Element.StaleVersion
@@ -108,16 +106,14 @@ public abstract class Element : HasDomainEventsBase, ISoftDeletable
     /// Помечает элемент как удалённый.
     /// </summary>
     /// <remarks>
+    /// <para>Возможные ошибки: <see cref="SetsDomainErrors.Element.StaleVersion"/>.</para>
     /// <para>Пометка идемпотентна: нельзя изменить состояние уже установленной пометки.</para>
     /// <para>При первой пометке <see cref="AuditMetadata.UpdatedAt"/> становится равным моменту удаления.</para>
     /// <para>Физически строку удаляет фоновая чистка по истечении срока хранения.</para>
     /// </remarks>
     /// <param name="utcNow">Текущий момент в UTC (смещение +00:00), который станет меткой. Задаётся вызывающим кодом.</param>
-    /// <param name="knownUpdatedAtUtc">Момент последнего изменения в UTC, прочитанный клиентом;
-    /// <see langword="null"/> - проверка версии не нужна.</param>
-    /// <returns>
-    /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Element.StaleVersion"/>.
-    /// </returns>
+    /// <param name="knownUpdatedAtUtc">См. <see cref="EnsureUnchangedSince(DateTimeOffset?)"/>.</param>
+    /// <returns><see cref="Result.Success"/> или доменные ошибки.</returns>
     public ErrorOr<Success> MarkDeleted(DateTimeOffset utcNow, DateTimeOffset? knownUpdatedAtUtc = null)
     {
         var version = EnsureUnchangedSince(knownUpdatedAtUtc);

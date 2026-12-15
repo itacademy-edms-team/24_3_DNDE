@@ -16,7 +16,7 @@ public readonly record struct Tolerance
     /// Инициализирует допуск с уже проверенными значениями.
     /// </summary>
     /// <param name="type">Вид допуска.</param>
-    /// <param name="value">Значение допуска; конструктор допускает любое.</param>
+    /// <param name="value">Значение допуска; недопустимые значения - исключения.</param>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="type"/> не определён, значение отрицательно, не помещается в ограничения числа
     /// либо процентный допуск больше <see cref="ElementConstraints.TolerancePercentMax"/>.
@@ -57,12 +57,14 @@ public readonly record struct Tolerance
     /// <summary>
     /// Создаёт допуск, проверяя вид и значение.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.ToleranceTypeInvalid"/>,
+    /// <see cref="SetsDomainErrors.Element.ToleranceInvalid"/>.
+    /// </remarks>
     /// <param name="type">Вид допуска.</param>
     /// <param name="value">Значение допуска; ноль - только точное совпадение.</param>
-    /// <returns>
-    /// Новый допуск либо ошибка <see cref="SetsDomainErrors.Element.ToleranceTypeInvalid"/>
-    /// или <see cref="SetsDomainErrors.Element.ToleranceInvalid"/>.
-    /// </returns>
+    /// <returns>Новый допуск или доменные ошибки.</returns>
     public static ErrorOr<Tolerance> Create(ToleranceType type, decimal value)
     {
         if (!Enum.IsDefined(type))

@@ -15,7 +15,7 @@ public readonly record struct SetTitle
     /// <summary>
     /// Инициализирует название с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение названия; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <param name="value">Значение названия; недопустимые значения - исключения.</param>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> пусто или длиннее <see cref="SetConstraints.TitleMaxLength"/>.
     /// </exception>
@@ -35,11 +35,13 @@ public readonly record struct SetTitle
     /// <summary>
     /// Создаёт название из сырой строки, нормализуя её.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Set.TitleRequired"/>,
+    /// <see cref="SetsDomainErrors.Set.TitleTooLong"/>.
+    /// </remarks>
     /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - названия нет.</param>
-    /// <returns>
-    /// Нормализованное название либо ошибка:
-    /// <see cref="SetsDomainErrors.Set.TitleRequired"/>, <see cref="SetsDomainErrors.Set.TitleTooLong"/>.
-    /// </returns>
+    /// <returns>Нормализованное название или доменные ошибки.</returns>
     public static ErrorOr<SetTitle> Create(string raw)
     {
         var trimmed = raw?.Trim();

@@ -18,7 +18,7 @@ public readonly record struct CardTerm
     /// <summary>
     /// Инициализирует термин с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение термина; конструктор допускает любое, включая <see langword="null"/>.</param>
+    /// <param name="value">Значение термина; недопустимые значения - исключения.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> длиннее <see cref="ElementConstraints.TermMaxLength"/>.
@@ -37,9 +37,11 @@ public readonly record struct CardTerm
     /// <summary>
     /// Создаёт термин из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - если термин не задан
-    /// (или нужна заглушка).</param>
-    /// <returns>Новый термин или ошибка <see cref="SetsDomainErrors.Element.TermTooLong"/>.</returns>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.TermTooLong"/>.
+    /// </remarks>
+    /// <param name="raw">Сырое значение; пустая строка - термин не задан (заглушка).</param>
+    /// <returns>Новый термин или доменные ошибки.</returns>
     public static ErrorOr<CardTerm> Create(string raw)
     {
         var trimmed = raw?.Trim() ?? string.Empty;

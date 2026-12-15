@@ -17,13 +17,13 @@ public interface IElementAnswerEvaluator
     /// <summary>
     /// Сверяет ответ с эталоном элемента.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="Domain.SetsDomainErrors.Element.AnswerInvalid"/>,
+    /// <see cref="Domain.SetsDomainErrors.Element.NotAnswerable"/>
+    /// </remarks>
     /// <param name="element">Элемент своего типа.</param>
     /// <param name="answer">Ответ как JSON-значение; отсутствие значения - пустой ответ.</param>
-    /// <returns>
-    /// Вердикт либо ошибки <see cref="Domain.SetsDomainErrors.Element.AnswerInvalid"/>,
-    /// если ответ не становится кандидатом,
-    /// <see cref="Domain.SetsDomainErrors.Element.NotAnswerable"/>,
-    /// если у элемента нет эталона.
-    /// </returns>
+    /// <returns>Вердикт или доменные ошибки.</returns>
     ErrorOr<AnswerVerdict> Evaluate(Element element, JsonElement answer);
 }

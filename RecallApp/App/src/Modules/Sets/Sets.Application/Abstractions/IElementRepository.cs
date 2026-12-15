@@ -124,12 +124,12 @@ public interface IElementRepository
     /// <summary>
     /// Сохраняет изменения, накопленные в хранилище.
     /// </summary>
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.StaleVersion"/>,
+    /// <see cref="SetsDomainErrors.Set.StaleVersion"/>, если строку успел изменить другой запрос.
+    /// </remarks>
     /// <param name="cancellationToken">Токен отмены.</param>
-    /// <returns>
-    /// <see cref="Result.Success"/>
-    /// либо <see cref="SetsDomainErrors.Element.StaleVersion"/>
-    /// или <see cref="SetsDomainErrors.Set.StaleVersion"/>,
-    /// если строку успел изменить другой запрос.
-    /// </returns>
+    /// <returns><see cref="Result.Success"/> или доменные ошибки.</returns>
     Task<ErrorOr<Success>> SaveChangesAsync(CancellationToken cancellationToken);
 }

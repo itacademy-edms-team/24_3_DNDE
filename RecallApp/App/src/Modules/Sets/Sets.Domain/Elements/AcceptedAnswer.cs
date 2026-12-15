@@ -13,8 +13,10 @@ public readonly record struct AcceptedAnswer
     /// <summary>
     /// Инициализирует эталон с уже проверенным значением.
     /// </summary>
-    /// <param name="value">Значение эталона; конструктор допускает любое, включая <see langword="null"/>.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
+    /// <param name="value">Значение эталона; недопустимые значения - исключения.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="value"/> равен <see langword="null"/>.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="value"/> длиннее <see cref="ElementConstraints.AcceptedAnswerMaxLength"/>.
     /// </exception>
@@ -37,8 +39,12 @@ public readonly record struct AcceptedAnswer
     /// <summary>
     /// Создаёт эталон из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - эталон не задан (заглушка).</param>
-    /// <returns>Новый эталон или ошибка <see cref="SetsDomainErrors.Element.AnswerTooLong"/>.</returns>
+    /// <remarks>
+    /// Возможные ошибки:
+    /// <see cref="SetsDomainErrors.Element.AnswerTooLong"/>.
+    /// </remarks>
+    /// <param name="raw">Сырое значение; пустая строка - эталон не задан (заглушка).</param>
+    /// <returns>Новый эталон или доменные ошибки.</returns>
     public static ErrorOr<AcceptedAnswer> Create(string raw)
     {
         var trimmed = raw?.Trim() ?? string.Empty;
