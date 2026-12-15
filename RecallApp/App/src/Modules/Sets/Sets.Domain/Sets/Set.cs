@@ -55,10 +55,8 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
     /// Инициализирует набор с уже восстановленными из БД значениями.
     /// </summary>
     /// <remarks>
-    /// <para>Конструктор единственный: используется в Infrastructure и в стандартном пайплайне.</para>
-    /// <para>Каждый value object проверяет своё содержимое сам,
-    /// поэтому отсутствие значения - исключение.
-    /// При появлении правил между VO и их несоответствию бросаем исключение.</para>
+    /// <para>Конструктор единственный: его вызывает хранилище при чтении из БД
+    /// и фабрика <see cref="Create"/> из пайплайна обработки запроса (HTTP → MediatR).</para>
     /// <para>Служебные метки конструктор не принимает: хранилище присваивает <see cref="Audit"/> после вызова.</para>
     /// </remarks>
     /// <param name="id">Идентификатор набора.</param>
@@ -101,8 +99,6 @@ public sealed class Set : HasDomainEventsBase, ISoftDeletable
 
         var set = new Set(SetId.New(), ownerId, title, description);
         set.Audit = AuditMetadata.Create(utcNow);
-
-        // После конструктора можно зарегистрировать необходимые доменные события: set.RegisterDomainEvent(new SetCreated(set.Id, ownerId));
 
         return set;
     }

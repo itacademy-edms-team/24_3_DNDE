@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Common.Application.DomainEvents;
 
 /// <summary>
-/// Предоставляет реестр "стабильное имя события" -> тип события».
+/// Предоставляет реестр "стабильное имя события" -> "тип события".
 /// </summary>
 /// <remarks>
 /// По нему outbox-воркер десериализует payload в конкретное событие.

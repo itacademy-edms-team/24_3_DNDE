@@ -45,8 +45,8 @@ public static class SetsModule
         });
         services.AddScoped<ISetRepository, SetRepository>();
         services.AddScoped<IElementRepository, ElementRepository>();
-    services.AddScoped<ISetsPassingQuery, SetsPassingQuery>();
-    services.AddSingleton<IElementAnswerEvaluator, ElementAnswerEvaluator>();
+        services.AddScoped<ISetsPassingQuery, SetsPassingQuery>();
+        services.AddSingleton<IElementAnswerEvaluator, ElementAnswerEvaluator>();
         services.AddScoped<IPositionGenerator, LexoRankPositionGenerator>();
         services.AddScoped<ISetsIdempotencyStore, IdempotencyStore>();
         services.AddScoped<OutboxProcessor>();

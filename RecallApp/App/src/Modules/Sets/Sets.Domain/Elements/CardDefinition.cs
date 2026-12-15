@@ -6,25 +6,18 @@ namespace Sets.Domain.Elements;
 /// Представляет определение флеш-карточки.
 /// </summary>
 /// <remarks>
-/// <para>Пустое определение допустимо (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.</para>
-/// Проверяет своё содержимое само: правила - в конструкторе,
-/// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
-/// Восстановление из БД идёт тем же <see cref="Create"/>.
+/// Пустое определение допустимо (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.
 /// </remarks>
 public readonly record struct CardDefinition
 {
     /// <summary>
-    /// Возвращает значение определения в виде строки.
+    /// Значение определения.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
     /// Инициализирует определение с уже проверенным значением.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="value">Значение определения; конструктор допускает любое, включая <see langword="null"/>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">

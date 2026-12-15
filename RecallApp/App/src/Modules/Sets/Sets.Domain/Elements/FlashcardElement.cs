@@ -25,10 +25,8 @@ public sealed class FlashcardElement : Element
     /// Инициализирует карточку с уже восстановленными из БД значениями.
     /// </summary>
     /// <remarks>
-    /// <para>Конструктор единственный: используется в Infrastructure и в стандартном пайплайне.</para>
-    /// <para>Каждый value object проверяет своё содержимое сам,
-    /// поэтому отсутствие значения - исключение.
-    /// При появлении правил между VO и их несоответствию бросаем исключение.</para>
+    /// О единственном конструкторе
+    /// и порядке присвоения служебных меток - <see cref="Element(ElementId, SetId, Position)"/>.
     /// </remarks>
     /// <param name="id">Идентификатор элемента.</param>
     /// <param name="setId">Идентификатор набора.</param>
@@ -68,8 +66,6 @@ public sealed class FlashcardElement : Element
     {
         var element = new FlashcardElement(ElementId.New(), setId, position, payload);
         element.Audit = AuditMetadata.Create(utcNow);
-
-        // После конструктора можно зарегистрировать необходимые доменные события.
 
         return element;
     }

@@ -34,5 +34,5 @@ internal static class SetsConverters
     /// </summary>
     public static readonly ValueConverter<Position, string> PositionConverter = new(
         position => position.Value,
-        value => Sets.Domain.Elements.Position.Create(value).UnwrapFromDb(value));
+        value => Position.Create(value).UnwrapFromDb(value));
 }

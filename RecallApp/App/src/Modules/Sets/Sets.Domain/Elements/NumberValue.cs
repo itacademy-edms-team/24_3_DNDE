@@ -9,9 +9,6 @@ namespace Sets.Domain.Elements;
 /// <remarks>
 /// <para>Целые значения хранятся тем же типом, что и дробные: отдельного целого типа нет.</para>
 /// <para>Хвостовые нули дробной части отбрасываются при создании: <c>4.00000</c> даёт <c>4</c>.</para>
-/// <para>Проверяет своё содержимое само: правила - в конструкторе,
-/// <see cref="Create"/> и <see cref="Parse"/> повторяют их доменной ошибкой для ожидаемого ввода.
-/// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
 /// </remarks>
 public readonly record struct NumberValue
 {
@@ -23,10 +20,6 @@ public readonly record struct NumberValue
     /// <summary>
     /// Инициализирует число с уже проверенным значением.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="value">Значение; конструктор допускает любое.</param>
     /// <exception cref="InvalidOperationException">
     /// После нормализации в числе больше <see cref="ElementConstraints.ValueIntegerDigitsMax"/> цифр

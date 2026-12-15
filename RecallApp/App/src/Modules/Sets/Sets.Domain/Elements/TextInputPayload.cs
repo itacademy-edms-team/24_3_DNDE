@@ -40,10 +40,6 @@ public sealed record TextInputPayload
     /// <summary>
     /// Инициализирует содержимое с уже проверенными частями.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="question">Вопрос.</param>
     /// <param name="acceptedAnswers">Эталоны; конструктор допускает любое значение, включая <see langword="null"/>.</param>
     /// <param name="matchingRule">Правило сверки.</param>
@@ -119,7 +115,8 @@ public sealed record TextInputPayload
         if (answers.Count is < ElementConstraints.MinAcceptedAnswers or > ElementConstraints.MaxAcceptedAnswers)
             return SetsDomainErrors.Element.AnswerCountInvalid(answers.Count);
 
-        return new TextInputPayload(questionResult.Value, answers, matchingRule);    }
+        return new TextInputPayload(questionResult.Value, answers, matchingRule);
+    }
 
     /// <summary>
     /// Сверяет ответ с эталонами по правилу сверки.

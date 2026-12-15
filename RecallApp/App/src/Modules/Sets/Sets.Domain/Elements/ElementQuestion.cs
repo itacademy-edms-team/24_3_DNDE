@@ -6,20 +6,13 @@ namespace Sets.Domain.Elements;
 /// Представляет вопрос элемента ввода ответа - текстового или числового.
 /// </summary>
 /// <remarks>
-/// <para>Пустой вопрос допустим (<see cref="string.Empty"/>).</para>
-/// <para>Проверяет своё содержимое само: правила - в конструкторе,
-/// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
-/// Восстановление из БД идёт тем же <see cref="Create"/>.</para>
+/// Пустой вопрос допустим (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.
 /// </remarks>
 public readonly record struct ElementQuestion
 {
     /// <summary>
     /// Инициализирует вопрос с уже проверенным значением.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="value">Значение вопроса; конструктор допускает любое, включая <see langword="null"/>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">

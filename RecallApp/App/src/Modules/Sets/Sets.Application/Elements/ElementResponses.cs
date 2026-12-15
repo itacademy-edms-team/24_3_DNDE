@@ -85,8 +85,6 @@ public sealed record FlashcardPayloadResponse
     /// <summary>
     /// Создаёт представление содержимого по доменному значению.
     /// </summary>
-    /// <param name="payload">Содержимое карточки.</param>
-    /// <returns>Представление содержимого.</returns>
     public static FlashcardPayloadResponse From(FlashcardPayload payload) => new()
     {
         Term = payload.Term.Value,
@@ -188,8 +186,6 @@ public sealed record TextInputPayloadResponse
     /// <summary>
     /// Создаёт представление содержимого по доменному значению.
     /// </summary>
-    /// <param name="payload">Содержимое элемента.</param>
-    /// <returns>Представление содержимого.</returns>
     public static TextInputPayloadResponse From(TextInputPayload payload) => new()
     {
         Question = payload.Question.Value,
@@ -243,8 +239,6 @@ public sealed record ToleranceResponse
     /// <summary>
     /// Создаёт представление допуска по доменному значению.
     /// </summary>
-    /// <param name="tolerance">Допуск.</param>
-    /// <returns>Представление допуска.</returns>
     public static ToleranceResponse From(Tolerance tolerance) => new()
     {
         Type = tolerance.Type.ToContractValue(),
@@ -278,8 +272,6 @@ public sealed record NumberInputPayloadResponse
     /// <summary>
     /// Создаёт представление содержимого по доменному значению.
     /// </summary>
-    /// <param name="payload">Содержимое элемента.</param>
-    /// <returns>Представление содержимого.</returns>
     public static NumberInputPayloadResponse From(NumberInputPayload payload) => new()
     {
         Question = payload.Question.Value,

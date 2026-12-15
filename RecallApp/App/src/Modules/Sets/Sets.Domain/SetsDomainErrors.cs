@@ -59,10 +59,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения максимальной допустимой длины названия набора.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
-        /// <returns>
-        /// Ошибка валидации с кодом <c>Set.TitleTooLong</c>
-        /// и фактической и максимальной длиной в метаданных.
-        /// </returns>
         public static Error TitleTooLong(int length) => Error.Validation(
             code: "Set.TitleTooLong",
             description: $"Title length {length} exceeds limit {SetConstraints.TitleMaxLength}.",
@@ -86,10 +82,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения максимальной допустимой длины для описания набора.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
-        /// <returns>
-        /// Ошибка валидации с кодом <c>Set.DescriptionTooLong</c>
-        /// и фактической и максимальной длиной в метаданных.
-        /// </returns>
         public static Error DescriptionTooLong(int length) => Error.Validation(
             code: "Set.DescriptionTooLong",
             description: $"Description length {length} exceeds limit {SetConstraints.DescriptionMaxLength}.",
@@ -104,9 +96,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения максимального числа элементов набора.
         /// </summary>
         /// <param name="max">Максимальное число активных элементов.</param>
-        /// <returns>
-        /// Ошибка конфликта с кодом <c>Set.ElementLimitReached</c> и пределом в метаданных.
-        /// </returns>
         public static Error ElementLimitReached(int max) => Error.Conflict(
             code: "Set.ElementLimitReached",
             description: $"Set cannot contain more than {max} elements.",
@@ -144,10 +133,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку размера страницы вне допустимого диапазона.
         /// </summary>
         /// <param name="pageSize">Запрошенный размер страницы.</param>
-        /// <returns>
-        /// Ошибка валидации с кодом <c>Set.PageSizeInvalid</c>
-        /// и запрошенным, минимальным и максимальным размером в метаданных.
-        /// </returns>
         public static Error PageSizeInvalid(int pageSize) => Error.Validation(
             code: "Set.PageSizeInvalid",
             description: $"Page size {pageSize} is outside the allowed range {SetPaginationConstraints.MinPageSize}..{SetPaginationConstraints.MaxPageSize}.",
@@ -230,8 +215,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения допустимой длины термина.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.TermTooLong</c>
-        /// и фактической и максимальной длиной в метаданных.</returns>
         public static Error TermTooLong(int length) => Error.Validation(
             code: "Element.TermTooLong",
             description: $"Term length {length} exceeds limit {ElementConstraints.TermMaxLength}.",
@@ -246,8 +229,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения допустимой длины определения.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.DefinitionTooLong</c>
-        /// и фактической и максимальной длиной в метаданных.</returns>
         public static Error DefinitionTooLong(int length) => Error.Validation(
             code: "Element.DefinitionTooLong",
             description: $"Definition length {length} exceeds limit {ElementConstraints.DefinitionMaxLength}.",
@@ -262,8 +243,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения допустимой длины вопроса.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.QuestionTooLong</c>
-        /// и фактической и максимальной длиной в метаданных.</returns>
         public static Error QuestionTooLong(int length) => Error.Validation(
             code: "Element.QuestionTooLong",
             description: $"Question length {length} exceeds limit {ElementConstraints.QuestionMaxLength}.",
@@ -278,8 +257,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку числа эталонов вне допустимого диапазона.
         /// </summary>
         /// <param name="count">Фактическое число эталонов.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.AnswerCountInvalid</c>
-        /// и фактическим, минимальным и максимальным числом в метаданных.</returns>
         public static Error AnswerCountInvalid(int count) => Error.Validation(
             code: "Element.AnswerCountInvalid",
             description: $"Accepted answers count {count} is outside the allowed range {ElementConstraints.MinAcceptedAnswers}..{ElementConstraints.MaxAcceptedAnswers}.",
@@ -295,8 +272,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку превышения допустимой длины эталона.
         /// </summary>
         /// <param name="length">Фактическая длина после нормализации.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.AnswerTooLong</c>
-        /// и фактической и максимальной длиной в метаданных.</returns>
         public static Error AnswerTooLong(int length) => Error.Validation(
             code: "Element.AnswerTooLong",
             description: $"Accepted answer length {length} exceeds limit {ElementConstraints.AcceptedAnswerMaxLength}.",
@@ -343,8 +318,6 @@ public static class SetsDomainErrors
         /// </summary>
         /// <param name="integerDigits">Число цифр целой части после нормализации.</param>
         /// <param name="fractionDigits">Число знаков дробной части после нормализации.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.ValueInvalid</c>
-        /// и фактическим и максимальным числом цифр в метаданных.</returns>
         public static Error ValueInvalid(int integerDigits, int fractionDigits) => Error.Validation(
             code: "Element.ValueInvalid",
             description: $"Number with {integerDigits} integer and {fractionDigits} fraction digits exceeds limits {ElementConstraints.ValueIntegerDigitsMax}.{ElementConstraints.ValueFractionDigitsMax}.",
@@ -386,7 +359,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку некорректных соседей при перестановке.
         /// </summary>
         /// <param name="reason">Причина для логов и отладки.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.OrderInvalid</c>.</returns>
         public static Error OrderInvalid(string reason) => Error.Validation(
             code: "Element.OrderInvalid",
             description: $"Order neighbours are invalid: {reason}.",
@@ -396,7 +368,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку поиска соседа среди активных элементов набора.
         /// </summary>
         /// <param name="elementId">Идентификатор, которого нет среди активных элементов набора.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.OrderNeighbourNotFound</c>.</returns>
         public static Error OrderNeighbourNotFound(ElementId elementId) => Error.Validation(
             code: "Element.OrderNeighbourNotFound",
             description: $"Neighbour element '{elementId.Value}' is not an active element of this set.",
@@ -414,8 +385,6 @@ public static class SetsDomainErrors
         /// Создаёт ошибку размера страницы вне допустимого диапазона.
         /// </summary>
         /// <param name="pageSize">Запрошенный размер страницы.</param>
-        /// <returns>Ошибка валидации с кодом <c>Element.PageSizeInvalid</c>
-        /// и запрошенным, минимальным и максимальным размером в метаданных.</returns>
         public static Error PageSizeInvalid(int pageSize) => Error.Validation(
             code: "Element.PageSizeInvalid",
             description: $"Page size {pageSize} is outside the allowed range {ElementListConstraints.MinPageSize}..{ElementListConstraints.MaxPageSize}.",

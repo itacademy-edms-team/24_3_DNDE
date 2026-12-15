@@ -6,10 +6,10 @@ namespace Common.Domain;
 /// <remarks>
 /// <para>Публичный метод, изменяющий состояние объекта,
 /// возвращает новый экземпляр с тем же <see cref="CreatedAt"/>.</para>
-/// <para><see cref="UpdatedAt"/> всегда имеет значение и при создании равен <see cref="CreatedAt"/>.
-/// Пренебрегаем нелогичностью во благо индексирования</para>
+/// <para><see cref="UpdatedAt"/> всегда имеет значение и при создании равен <see cref="CreatedAt"/>:
+/// столбец non-nullable ради индексирования.</para>
 /// <para>Маппится через <c>OwnsOne</c> в колонки
-/// <c>created_at</c>, <c>updated_at</c>, <c>deleted_at</c> таблицы владельца.
+/// <c>created_at</c>, <c>updated_at</c>, <c>deleted_at</c> таблицы владельца.</para>
 /// <para>Временные метки хранятся в <see cref="DateTimeOffset"/> в UTC с нулевым смещением.</para>
 /// </remarks>
 public sealed class AuditMetadata

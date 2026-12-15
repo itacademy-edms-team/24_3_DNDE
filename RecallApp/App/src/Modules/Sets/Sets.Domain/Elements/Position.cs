@@ -14,17 +14,13 @@ namespace Sets.Domain.Elements;
 public readonly record struct Position : IComparable<Position>
 {
     /// <summary>
-    /// Возвращает значение позиции (ранг).
+    /// Значение позиции (ранг).
     /// </summary>
     public string Value { get; }
 
     /// <summary>
     /// Инициализирует позицию с уже проверенным значением ранга.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="value">Значение ранга; конструктор допускает любое, включая <see langword="null"/>.</param>
     /// <exception cref="InvalidOperationException"><paramref name="value"/> пусто.</exception>
     private Position(string? value)

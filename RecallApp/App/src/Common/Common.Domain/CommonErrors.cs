@@ -16,8 +16,10 @@ public static class CommonErrors
     /// </summary>
     /// <remarks>
     /// Проверяются только при чтении из БД: код попадает в текст исключения
-    /// <see cref="InvalidOperationException"/> из <c>UnwrapFromDb</c> и дальше - в лог.
-    /// Из команд и запросов не возвращаются, поэтому в ответ API и ProblemDetails не попадают.
+    /// <see cref="InvalidOperationException"/> из конструктора <see cref="AuditMetadata"/> и дальше - в лог.
+    /// Аудит является служебным VO: его создаёт вызывающий код, а не пользовательский ввод,
+    /// поэтому фабрика не возвращает ErrorOr - клиент не создаёт аудит своим вводом напрямую.
+    /// В ответ API и ProblemDetails эти ошибки не попадают.
     /// </remarks>
     public static class Audit
     {

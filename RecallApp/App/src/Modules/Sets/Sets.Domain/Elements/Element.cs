@@ -65,8 +65,9 @@ public abstract class Element : HasDomainEventsBase, ISoftDeletable
     /// Инициализирует элемент с уже восстановленными из БД значениями.
     /// </summary>
     /// <remarks>
-    /// Конструктор единственный: его вызывает и Entity Framework Core при чтении, поэтому
-    /// невозможные значения проверяются здесь исключением, а не доменной ошибкой.
+    /// Конструктор единственный: его вызывает Entity Framework Core при чтении из БД
+    /// и фабрика <c>Create</c> наследника из пайплайна обработки запроса (HTTP → MediatR),
+    /// поэтому невозможные значения проверяются здесь исключением, а не доменной ошибкой.
     /// Служебные метки конструктор не принимает: Entity Framework Core не привязывает
     /// owned-типы к параметрам конструктора и присваивает <see cref="Audit"/> после вызова.
     /// </remarks>
@@ -89,15 +90,15 @@ public abstract class Element : HasDomainEventsBase, ISoftDeletable
     /// <summary>
     /// Проверяет, что элемент не менялся с момента, известного клиенту.
     /// </summary>
+    /// <remarks>
+    /// Доменная проверка сравнивает только метки: она не видит параллельных изменений
+    /// с той же меткой, эту часть закрывает токен конкурентности EF.
+    /// </remarks>
     /// <param name="knownUpdatedAtUtc">Момент последнего изменения в UTC, прочитанный клиентом;
     /// <see langword="null"/> - клиент версию не передал, проверка не нужна.</param>
     /// <returns>
     /// <see cref="Result.Success"/> либо <see cref="SetsDomainErrors.Element.StaleVersion"/>.
     /// </returns>
-    /// <remarks>
-    /// Доменная проверка сравнивает только метки: она не видит параллельных изменений
-    /// с той же меткой, эту часть закрывает токен конкурентности EF.
-    /// </remarks>
     protected ErrorOr<Success> EnsureUnchangedSince(DateTimeOffset? knownUpdatedAtUtc) =>
         knownUpdatedAtUtc < Audit.UpdatedAt
             ? SetsDomainErrors.Element.StaleVersion

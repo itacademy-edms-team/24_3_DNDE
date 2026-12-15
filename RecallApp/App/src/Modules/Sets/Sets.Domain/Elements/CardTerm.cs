@@ -6,25 +6,18 @@ namespace Sets.Domain.Elements;
 /// Представляет термин флеш-карточки.
 /// </summary>
 /// <remarks>
-/// <para>Пустой термин допустим (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.</para>
-/// Проверяет своё содержимое сама: правила - в конструкторе,
-/// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.
-/// Восстановление из БД идёт тем же <see cref="Create"/>.
+/// Пустой термин допустим (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.
 /// </remarks>
 public readonly record struct CardTerm
 {
     /// <summary>
-    /// Возвращает значение термина в виде строки.
+    /// Значение термина.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
     /// Инициализирует термин с уже проверенным значением.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="value">Значение термина; конструктор допускает любое, включая <see langword="null"/>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">

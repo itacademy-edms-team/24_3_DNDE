@@ -6,26 +6,19 @@ namespace Sets.Domain.Sets;
 /// Представляет описание набора.
 /// </summary>
 /// <remarks>
-/// <para>Отсутствие описания выражается пустым значением <see cref="Empty"/>:
-/// пробельная строка после нормализации становится <see cref="Empty"/>.</para>
-/// <para>Проверяет своё содержимое сама: правила - в конструкторе,
-/// <see cref="Create"/> повторяет их доменной ошибкой для ожидаемого ввода.</para>
-/// <para>Восстановление из БД идёт тем же <see cref="Create"/>.</para>
+/// Отсутствие описания выражается пустым значением <see cref="Empty"/>:
+/// пробельная строка после нормализации становится <see cref="Empty"/>.
 /// </remarks>
 public readonly record struct SetDescription
 {
     /// <summary>
-    /// Возвращает строковое значение описания.
+    /// Значение описания.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
     /// Инициализирует описание с уже проверенным значением.
     /// </summary>
-    /// <remarks>
-    /// <para>Конструктор единственный и вызывается только из <see cref="Create"/>: источник правил.</para>
-    /// <para>При появлении правил между VO и их несоответствию бросаем исключение.</para>
-    /// </remarks>
     /// <param name="value">Значение описания; конструктор допускает любое, включая <see langword="null"/>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">

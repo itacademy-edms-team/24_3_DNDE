@@ -17,7 +17,7 @@ public interface ISetRepository
     /// Возвращает страницу наборов владельца в порядке <c>created_at DESC, id DESC</c>.
     /// </summary>
     /// <param name="ownerId">Владелец из контекста запроса.</param>
-    /// <param name="after">Курсор: последний набор предыдущей страницы; если null - первая страница.</param>
+    /// <param name="after">Курсор: последний набор предыдущей страницы; <see langword="null"/> - первая страница.</param>
     /// <param name="take">Сколько строк вернуть.</param>
     /// <param name="cancellationToken">Токен отмены.</param>
     /// <returns>

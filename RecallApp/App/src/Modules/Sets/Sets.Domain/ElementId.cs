@@ -12,12 +12,12 @@ namespace Sets.Domain;
 public readonly record struct ElementId
 {
     /// <summary>
-    /// Возвращает значение идентификатора.
+    /// Значение идентификатора.
     /// </summary>
     public Guid Value { get; }
 
     /// <summary>
-    /// Возвращает признак пустого идентификатора.
+    /// Признак пустого идентификатора.
     /// </summary>
     public bool IsEmpty => Value == Guid.Empty;
 
