@@ -5,41 +5,52 @@ namespace Sets.Domain.Elements;
 /// <summary>
 /// Представляет определение флеш-карточки.
 /// </summary>
+/// <remarks>
+/// Пустое определение допустимо (<see cref="string.Empty"/>) - заглушка, пока автор его не заполнит.
+/// </remarks>
 public readonly record struct CardDefinition
 {
-    private CardDefinition(string value) => Value = value;
-
     /// <summary>
-    /// Возвращает значение определения в виде строки.
+    /// Значение определения.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
-    /// Создаёт определение из сырой строки, нормализуя её.
+    /// Инициализирует определение с уже проверенным значением.
     /// </summary>
-    /// <param name="raw">Сырая строка; пробелы по краям обрезаются.</param>
-    /// <returns>
-    /// Новое определение или ошибка:
-    /// <see cref="ElementErrors.DefinitionRequired"/>, <see cref="ElementErrors.DefinitionTooLong"/>.
-    /// </returns>
-    public static ErrorOr<CardDefinition> Create(string? raw)
+    /// <param name="value">Значение определения; недопустимые значения - исключения.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="value"/> длиннее <see cref="ElementConstraints.DefinitionMaxLength"/>.
+    /// </exception>
+    private CardDefinition(string? value)
     {
-        var trimmed = raw?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-            return ElementErrors.DefinitionRequired;
+        ArgumentNullException.ThrowIfNull(value);
 
-        if (trimmed.Length > ElementConstraints.DefinitionMaxLength)
-            return ElementErrors.DefinitionTooLong(trimmed.Length);
+        if (value.Length > ElementConstraints.DefinitionMaxLength)
+            throw new InvalidOperationException(
+                $"{SetsDomainErrors.Element.DefinitionTooLong(value.Length).Code}: Definition is too long.");
 
-        return new CardDefinition(trimmed);
+        Value = value;
     }
 
     /// <summary>
-    /// Восстанавливает определение из сохранённого значения.
+    /// Создаёт определение из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="value">Значение из хранилища; считается уже прошедшим проверку при записи.</param>
-    /// <returns>Определение из хранилища.</returns>
-    public static CardDefinition FromStorage(string value) => new(value);
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.DefinitionTooLong"/>.
+    /// </remarks>
+    /// <param name="raw">Сырое значение; пустая строка - определение не задано (заглушка).</param>
+    /// <returns>Новое определение или доменные ошибки.</returns>
+    public static ErrorOr<CardDefinition> Create(string raw)
+    {
+        var trimmed = raw?.Trim() ?? string.Empty;
+
+        if (trimmed.Length > ElementConstraints.DefinitionMaxLength)
+            return SetsDomainErrors.Element.DefinitionTooLong(trimmed.Length);
+
+        return new CardDefinition(trimmed);
+    }
 
     /// <summary>
     /// Возвращает представление определения в виде строки.

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { useSession } from "@/features/session/api/useSession";
 import {
   canRedirectToLogin,
@@ -18,7 +19,7 @@ import { loginUrl } from "@/features/session/model/sessionUrls";
  */
 export function RequireSession({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const { data, isPending, isError, error } = useSession();
+  const { data, isPending, isError, error, refetch } = useSession();
 
   const isAuthenticated = data?.isAuthenticated === true;
   const returnTo = `${location.pathname}${location.search}`;
@@ -46,16 +47,12 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
   }
 
   if (isError) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось проверить сессию</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось проверить сессию"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 
@@ -64,13 +61,15 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
       <Center h="50vh">
         <Stack gap="xs" align="center" px="md">
           <Text fw={600}>
-            {redirectBlocked ? "Не удалось установить сессию" : "Перенаправляем на вход..."}
+            {redirectBlocked
+              ? "Не удалось установить сессию"
+              : "Перенаправляем на вход..."}
           </Text>
           {redirectBlocked && (
             <Text c="dimmed" size="sm" ta="center">
-              Вход был выполнен успешно, но не можем получить статус по сессии с BFF-адреса. 
-              Выполните перезагрузку с очисткой куки и попробуйте войти ещё раз.
-              Иначе обратитесь в нашу техническую поддержку.
+              Вход был выполнен успешно, но не можем получить статус по сессии с
+              BFF-адреса. Выполните перезагрузку с очисткой куки и попробуйте
+              войти ещё раз. Иначе обратитесь в нашу техническую поддержку.
             </Text>
           )}
         </Stack>

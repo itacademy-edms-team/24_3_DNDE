@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import {
   ActionIcon,
+  Box,
   Button,
   Center,
   Group,
@@ -14,14 +15,19 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { Link, useParams } from "react-router";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { RequireSession } from "@/features/session/ui/RequireSession";
 import { useSet } from "@/features/sets/api/useSet";
 import { useElementsPaged } from "@/features/sets/api/useElementsPaged";
+import { useCheckElementAnswer } from "@/features/sets/api/useCheckElementAnswer";
 import {
   useMediaLink,
   useMediaLinks,
 } from "@/features/media/api/useMediaLinks";
-import type { Element } from "@/features/sets/model/types";
+import { AnswerCheck } from "@/features/sets/ui/AnswerCheck";
+import { flashcard } from "@/features/sets/ui/flashcard";
+import { textInput } from "@/features/sets/ui/textInput";
+import type { Element, FlashcardElement } from "@/features/sets/model/types";
 
 const SWIPE_THRESHOLD = 50;
 const TAP_THRESHOLD = 10;
@@ -35,10 +41,15 @@ function elementMediaIds(element: Element): string[] {
         Boolean(mediaId),
       );
     }
+    case "TextInput":
+      return [];
+    case "NumberInput":
+      return [];
   }
 }
 
-/** Страница предпросмотра набора: read-only, флип-карточки по одной. */
+/** Страница предпросмотра набора: read-only. Флеш-карточка переворачивается,
+ * проверяемый элемент отвечает на введённый ответ. */
 export function PreviewSetPage() {
   const { id } = useParams();
   if (!id) return null;
@@ -55,15 +66,21 @@ function PreviewContent({ setId }: { setId: string }) {
     data,
     isPending,
     error,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = useElementsPaged(setId);
+  const check = useCheckElementAnswer(setId);
 
   const [index, setIndex] = useState(0);
 
   const elements = data?.pages.flatMap((page) => page.items) ?? [];
   const total = set?.elementCount ?? elements.length;
+  // Элемент могли удалить в другом окне: индекс не уходит за пределы набора.
+  // Предел берём по счётчику сервера, а не по числу загруженных: недогруженная страница не прижимает к последней карточке.
+  const position = Math.min(index, Math.max(0, total - 1));
+  const current = elements[position];
 
   // Ссылки display-вариантов живут 15 минут: продлеваем батчем по всем загруженным страницам.
   useMediaLinks(elements.flatMap(elementMediaIds));
@@ -89,21 +106,16 @@ function PreviewContent({ setId }: { setId: string }) {
   }
 
   if (!data) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось загрузить набор</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось загрузить набор"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 
   const goTo = (i: number) => setIndex(Math.max(0, Math.min(total - 1, i)));
-  const current = elements[index];
 
   return (
     <Stack gap="md">
@@ -125,30 +137,41 @@ function PreviewContent({ setId }: { setId: string }) {
         </Center>
       ) : current ? (
         <Stack gap="md" align="center">
-          <FlipCard
-            key={current.id}
-            element={current}
-            onPrev={() => goTo(index - 1)}
-            onNext={() => goTo(index + 1)}
-          />
+          {current.type === "flashcard" ? (
+            <FlipCard
+              key={current.id}
+              element={current}
+              onPrev={() => goTo(index - 1)}
+              onNext={() => goTo(index + 1)}
+            />
+          ) : (
+            <Box key={current.id} w="100%" maw={420}>
+              <AnswerCheck
+                // Вопрос у проверяемых типов общий: пустой заменяется фоллбеком.
+                question={textInput.faceText(current.payload.question)}
+                kind={current.type === "NumberInput" ? "number" : "text"}
+                onCheck={(answer) => check(current.id, answer)}
+              />
+            </Box>
+          )}
           <Group gap="md" align="center">
             <ActionIcon
               variant="default"
               size="lg"
-              onClick={() => goTo(index - 1)}
-              disabled={index === 0}
+              onClick={() => goTo(position - 1)}
+              disabled={position === 0}
               aria-label="Предыдущая карточка"
             >
               <ArrowLeftIcon size={20} />
             </ActionIcon>
             <Text c="dimmed">
-              {index + 1} / {total}
+              {position + 1} / {total}
             </Text>
             <ActionIcon
               variant="default"
               size="lg"
-              onClick={() => goTo(index + 1)}
-              disabled={index >= total - 1}
+              onClick={() => goTo(position + 1)}
+              disabled={position >= total - 1}
               aria-label="Следующая карточка"
             >
               <ArrowRightIcon size={20} />
@@ -165,15 +188,15 @@ function PreviewContent({ setId }: { setId: string }) {
 }
 
 interface FlipCardProps {
-  element: Element;
+  element: FlashcardElement;
   onPrev: () => void;
   onNext: () => void;
 }
 
 /**
- * Флип-карточка: тап переворачивает, свайп влево/вправо листает.
+ * Флип-карточка флеш-карточки: тап переворачивает, свайп влево/вправо листает.
  * `flipped` локальный: при смене карточки (key по id) компонент перемонтируется лицевой стороной
- * без проигрывания обратного флипа. Без оценок — это CORE-01 позже.
+ * без проигрывания обратного флипа.
  */
 function FlipCard({ element, onPrev, onNext }: FlipCardProps) {
   const [flipped, setFlipped] = useState(false);
@@ -206,8 +229,10 @@ function FlipCard({ element, onPrev, onNext }: FlipCardProps) {
     }
   };
 
-  const frontImage = element.images?.front?.display?.url;
-  const backImage = element.images?.back?.display?.url;
+  const { payload } = element;
+  const images = element.images;
+  const frontImage = images?.front?.display?.url;
+  const backImage = images?.back?.display?.url;
 
   return (
     <div
@@ -236,14 +261,14 @@ function FlipCard({ element, onPrev, onNext }: FlipCardProps) {
         }}
       >
         <FlipFace
-          mediaId={element.payload.frontImageId ?? undefined}
+          mediaId={payload.frontImageId ?? undefined}
           image={frontImage}
-          text={element.payload.term}
+          text={flashcard.faceText(payload.term)}
         />
         <FlipFace
-          mediaId={element.payload.backImageId ?? undefined}
+          mediaId={payload.backImageId ?? undefined}
           image={backImage}
-          text={element.payload.definition}
+          text={flashcard.disclosureText(payload.definition)}
           back
         />
       </div>

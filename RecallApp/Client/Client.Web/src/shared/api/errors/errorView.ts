@@ -5,6 +5,11 @@ import type { RestApiError } from "./restApiError";
 
 /** Представление ошибки для интерфейса: без транспорта, статусов и stack trace. */
 export interface ErrorView {
+  /**
+   * Машинночитаемый код ошибки (ProblemDetails.title), null - кода нет.
+   * По нему интерфейс выбирает точечную реакцию (например, конфликт версии), текст - в message.
+   */
+  code: string | null;
   /** Текст для пользователя. */
   message: string;
   /** Ошибки по полям формы: ключ - имя поля, значение - сообщения. */
@@ -13,6 +18,14 @@ export interface ErrorView {
   retryable: boolean;
   /** Нужно увести пользователя на вход. */
   unauthenticated: boolean;
+}
+
+/**
+ * Есть ли ошибки по полям: их показывает форма у соответствующего поля,
+ * глобальный слой (тост) их не дублирует.
+ */
+export function hasFieldErrors(view: ErrorView): boolean {
+  return Object.keys(view.fieldErrors).length > 0;
 }
 
 /**

@@ -8,7 +8,9 @@ export function mapRestError(error: RestApiError): ErrorView {
 
   if (error.status === null) {
     return {
-      message: "Нет соединения с сервером. Проверьте сеть и попробуйте ещё раз.",
+      code: null,
+      message:
+        "Нет соединения с сервером. Проверьте сеть и попробуйте ещё раз.",
       fieldErrors: {},
       retryable: true,
       unauthenticated: false,
@@ -17,6 +19,7 @@ export function mapRestError(error: RestApiError): ErrorView {
 
   if (error.status === 401) {
     return {
+      code: problem?.title ?? null,
       message: restCodeMessage(problem?.title) ?? "Требуется вход в аккаунт.",
       fieldErrors: {},
       retryable: false,
@@ -26,7 +29,10 @@ export function mapRestError(error: RestApiError): ErrorView {
 
   if (error.status === 403) {
     return {
-      message: restCodeMessage(problem?.title) ?? "Действие недоступно для вашей учётной записи.",
+      code: problem?.title ?? null,
+      message:
+        restCodeMessage(problem?.title) ??
+        "Действие недоступно для вашей учётной записи.",
       fieldErrors: {},
       retryable: false,
       unauthenticated: false,
@@ -35,7 +41,11 @@ export function mapRestError(error: RestApiError): ErrorView {
 
   if (error.status === 400 && problem?.errors) {
     return {
-      message: problem.detail ?? restCodeMessage(problem.title) ?? "Проверьте заполнение полей.",
+      code: problem.title ?? null,
+      message:
+        problem.detail ??
+        restCodeMessage(problem.title) ??
+        "Проверьте заполнение полей.",
       fieldErrors: problem.errors,
       retryable: false,
       unauthenticated: false,
@@ -44,6 +54,7 @@ export function mapRestError(error: RestApiError): ErrorView {
 
   if (error.status >= 500) {
     return {
+      code: problem?.title ?? null,
       message: "Сервис временно недоступен. Попробуйте позже.",
       fieldErrors: {},
       retryable: true,
@@ -52,6 +63,7 @@ export function mapRestError(error: RestApiError): ErrorView {
   }
 
   return {
+    code: problem?.title ?? null,
     message:
       restCodeMessage(problem?.title) ??
       problem?.detail ??

@@ -1,4 +1,5 @@
 using Media.Contracts;
+using Sets.Domain;
 using Sets.Domain.Elements;
 
 namespace Sets.Application.Elements;
@@ -28,39 +29,45 @@ public static class ElementMediaSlots
     /// <param name="setId">Идентификатор набора.</param>
     /// <param name="elementId">Идентификатор элемента.</param>
     /// <returns>Префикс ссылок элемента вида <c>set:{setId}:element:{elementId}</c>.</returns>
-    public static string ElementScope(Guid setId, Guid elementId) => $"set:{setId}:element:{elementId}";
+    public static string ElementScope(SetId setId, ElementId elementId) => 
+        $"set:{setId.Value}:element:{elementId.Value}";
 
     /// <summary>
     /// Возвращает область ссылок всех элементов набора.
     /// </summary>
     /// <param name="setId">Идентификатор набора.</param>
     /// <returns>Префикс ссылок набора вида <c>set:{setId}</c>.</returns>
-    public static string SetScope(Guid setId) => $"set:{setId}";
+    public static string SetScope(SetId setId) => $"set:{setId.Value}";
 
     /// <summary>
-    /// Возвращает текущие слоты элемента - только стороны, у которых есть изображение.
+    /// Возвращает текущие слоты карточки - только стороны, у которых есть изображение.
     /// </summary>
-    /// <param name="payload">Содержимое элемента.</param>
+    /// <param name="payload">Содержимое карточки.</param>
     /// <param name="scope">Область ссылок элемента из <see cref="ElementScope"/>.</param>
     /// <returns>Слоты для синхронизации с Media; пустой список, если изображений нет.</returns>
-    public static IReadOnlyList<MediaReferenceSlot> For(ElementPayload payload, string scope) => payload switch
-    {
-        FlashcardPayload card => Build(scope, card.FrontImageId, card.BackImageId),
-        _ => [],
-    };
+    public static IReadOnlyList<MediaReferenceSlot> For(FlashcardPayload payload, string scope) =>
+        Build(scope, payload.FrontImageId, payload.BackImageId);
 
     /// <summary>
-    /// Возвращает идентификаторы файлов, которые нужно проверить перед сохранением элемента.
+    /// Возвращает идентификаторы файлов карточки, которые нужно проверить перед сохранением элемента.
     /// </summary>
-    /// <param name="payload">Содержимое элемента.</param>
+    /// <param name="payload">Содержимое карточки.</param>
     /// <returns>Уникальные идентификаторы изображений без пустых значений.</returns>
-    public static IReadOnlyCollection<Guid> ImageIds(ElementPayload payload) => payload switch
-    {
-        FlashcardPayload card => new[] { card.FrontImageId, card.BackImageId }
+    public static IReadOnlyCollection<Guid> ImageIds(FlashcardPayload payload) =>
+        new[] { payload.FrontImageId, payload.BackImageId }
             .Where(mediaId => mediaId is not null)
             .Select(mediaId => mediaId!.Value)
             .Distinct()
-            .ToArray(),
+            .ToArray();
+
+    /// <summary>
+    /// Возвращает идентификаторы файлов элемента, которые нужно проверить перед сохранением.
+    /// </summary>
+    /// <param name="element">Элемент набора.</param>
+    /// <returns>Уникальные идентификаторы изображений; пусто для типов без изображений.</returns>
+    public static IReadOnlyCollection<Guid> ImageIds(Element element) => element switch
+    {
+        FlashcardElement card => ImageIds(card.Payload),
         _ => [],
     };
 

@@ -1,4 +1,4 @@
-using System;
+using ErrorOr;
 
 namespace Sets.Domain.Elements;
 
@@ -13,28 +13,45 @@ namespace Sets.Domain.Elements;
 /// </remarks>
 public readonly record struct Position : IComparable<Position>
 {
-    private Position(string value) => Value = value;
-
-    /// <summary>
-    /// Возвращает строковое значение ранга.
-    /// </summary>
+    /// <summary>Значение позиции (ранг).</summary>
     public string Value { get; }
 
     /// <summary>
-    /// Восстанавливает позицию из уже проверенного значения.
+    /// Инициализирует позицию с уже проверенным значением ранга.
     /// </summary>
-    /// <param name="value">Ранг из генератора или из хранилища; считается корректным.</param>
-    public static Position FromStorage(string value) => new(value);
+    /// <param name="value">Значение ранга; недопустимые значения - исключения.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="value"/> пусто.</exception>
+    private Position(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            throw new InvalidOperationException(
+                $"{SetsDomainErrors.Element.PositionRequired.Code}: Position must not be empty.");
+
+        Value = value;
+    }
+
+    /// <summary>
+    /// Создаёт позицию из значения ранга.
+    /// </summary>
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Element.PositionRequired"/>.
+    /// </remarks>
+    /// <param name="value">Ранг из генератора или из хранилища; <see cref="string.Empty"/> - ошибка.</param>
+    /// <returns>Позиция или доменные ошибки.</returns>
+    public static ErrorOr<Position> Create(string value) =>
+        string.IsNullOrEmpty(value)
+            ? SetsDomainErrors.Element.PositionRequired
+            : new Position(value);
 
     /// <summary>
     /// Сравнивает позиции по порядковому значению строки.
     /// </summary>
     /// <param name="other">Позиция для сравнения.</param>
-    /// <returns>Отрицательное число, ноль или положительное число.</returns>
+    /// <returns>Результат порядкового сравнения рангов (соглашение <see cref="IComparable{T}"/>).</returns>
     public int CompareTo(Position other) => string.CompareOrdinal(Value, other.Value);
 
     /// <summary>
-    /// Возвращает строковое значение ранга.
+    /// Возвращает значение позиции в виде строки.
     /// </summary>
     public override string ToString() => Value;
 }

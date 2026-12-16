@@ -26,22 +26,8 @@ namespace Sets.Infrastructure.Migrations
             modelBuilder.Entity("Sets.Domain.Elements.Element", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
-
-                    b.Property<string>("Payload")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("payload");
 
                     b.Property<string>("Position")
                         .IsRequired()
@@ -53,15 +39,10 @@ namespace Sets.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("set_id");
 
-                    b.Property<string>("Type")
+                    b.Property<string>("type")
                         .IsRequired()
                         .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("type");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                        .HasColumnType("character varying(32)");
 
                     b.HasKey("Id");
 
@@ -74,23 +55,21 @@ namespace Sets.Infrastructure.Migrations
                         .HasDatabaseName("ix_elements_set_id_position_id")
                         .HasFilter("deleted_at IS NULL");
 
-                    b.ToTable("elements", "sets");
+                    b.ToTable("elements", "sets", t =>
+                        {
+                            t.HasCheckConstraint("ck_elements_payload_not_null", "payload IS NOT NULL");
+                        });
+
+                    b.HasDiscriminator<string>("type").HasValue("Element");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("Sets.Domain.Sets.Set", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -108,16 +87,7 @@ namespace Sets.Infrastructure.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("title");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("OwnerId", "CreatedAt", "Id")
-                        .IsDescending(false, true, true)
-                        .HasDatabaseName("ix_sets_owner_id_created_at_id")
-                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("sets", "sets");
                 });
@@ -251,6 +221,42 @@ namespace Sets.Infrastructure.Migrations
                     b.ToTable("outbox_messages", "sets");
                 });
 
+            modelBuilder.Entity("Sets.Domain.Elements.FlashcardElement", b =>
+                {
+                    b.HasBaseType("Sets.Domain.Elements.Element");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("ck_elements_payload_not_null", "payload IS NOT NULL");
+                        });
+
+                    b.HasDiscriminator().HasValue("flashcard");
+                });
+
+            modelBuilder.Entity("Sets.Domain.Elements.TextInputElement", b =>
+                {
+                    b.HasBaseType("Sets.Domain.Elements.Element");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("ck_elements_payload_not_null", "payload IS NOT NULL");
+                        });
+
+                    b.HasDiscriminator().HasValue("TextInput");
+                });
+
             modelBuilder.Entity("Sets.Domain.Elements.Element", b =>
                 {
                     b.HasOne("Sets.Domain.Sets.Set", null)
@@ -259,6 +265,66 @@ namespace Sets.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_elements_sets_set_id");
+
+                    b.OwnsOne("Common.Domain.AuditMetadata", "Audit", b1 =>
+                        {
+                            b1.Property<Guid>("ElementId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("CreatedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("created_at");
+
+                            b1.Property<DateTimeOffset?>("DeletedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("deleted_at");
+
+                            b1.Property<DateTimeOffset>("UpdatedAt")
+                                .IsConcurrencyToken()
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("updated_at");
+
+                            b1.HasKey("ElementId");
+
+                            b1.ToTable("elements", "sets");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ElementId");
+                        });
+
+                    b.Navigation("Audit")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sets.Domain.Sets.Set", b =>
+                {
+                    b.OwnsOne("Common.Domain.AuditMetadata", "Audit", b1 =>
+                        {
+                            b1.Property<Guid>("SetId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("CreatedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("created_at");
+
+                            b1.Property<DateTimeOffset?>("DeletedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("deleted_at");
+
+                            b1.Property<DateTimeOffset>("UpdatedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("updated_at");
+
+                            b1.HasKey("SetId");
+
+                            b1.ToTable("sets", "sets");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SetId");
+                        });
+
+                    b.Navigation("Audit")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

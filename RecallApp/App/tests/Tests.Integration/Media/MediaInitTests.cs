@@ -12,7 +12,8 @@ namespace Tests.Integration.Media;
 /// Инициализация загрузки: контракт ответа, правила команды и идемпотентность (ADR 0037/0038).
 /// Тесты пишут строки `pending` в схему media, но в хранилище ничего не отправляют.
 /// </summary>
-public sealed class MediaInitTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaInitTests
 {
     private const string UploadsUrl = "/api/media/uploads";
 

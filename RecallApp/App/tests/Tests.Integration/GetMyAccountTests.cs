@@ -4,7 +4,8 @@ using System.Text.Json;
 
 namespace Tests.Integration;
 
-public sealed class GetMyAccountTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class GetMyAccountTests
 {
     private readonly AppFactory _factory;
 

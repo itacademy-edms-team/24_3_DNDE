@@ -1,6 +1,7 @@
-import { Center, Loader, Stack, Text } from "@mantine/core";
+import { Center, Loader } from "@mantine/core";
 
 import { toErrorView } from "@/shared/api/errors/errorView";
+import { ErrorState } from "@/shared/ui/ErrorState";
 import { useMyAccount } from "@/features/account/api/useMyAccount";
 import { ProfileCard } from "@/features/account/ui/ProfileCard";
 import { RequireSession } from "@/features/session/ui/RequireSession";
@@ -15,7 +16,7 @@ export function AccountPage() {
 }
 
 function AccountContent() {
-  const { data: profile, isPending, isError, error } = useMyAccount();
+  const { data: profile, isPending, isError, error, refetch } = useMyAccount();
 
   if (isPending) {
     return (
@@ -26,16 +27,12 @@ function AccountContent() {
   }
 
   if (isError) {
-    const view = toErrorView(error);
     return (
-      <Center h="50vh">
-        <Stack gap="xs" align="center">
-          <Text fw={600}>Не удалось загрузить профиль</Text>
-          <Text c="dimmed" size="sm">
-            {view.message}
-          </Text>
-        </Stack>
-      </Center>
+      <ErrorState
+        title="Не удалось загрузить профиль"
+        view={toErrorView(error)}
+        onRetry={refetch}
+      />
     );
   }
 

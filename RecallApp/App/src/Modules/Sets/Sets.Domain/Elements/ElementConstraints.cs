@@ -4,16 +4,37 @@ namespace Sets.Domain.Elements;
 /// Предоставляет числовые ограничения элемента набора.
 /// </summary>
 /// <remarks>
-/// Единственный источник значений для EF-конфигурации, value objects и валидаторов (ADR 0038);
+/// Единственный источник значений для EF-конфигурации, value objects и обработчиков команд (ADR 0038);
 /// значения закреплены тестом-якорем.
 /// </remarks>
 public static class ElementConstraints
 {
-    /// <summary>Максимальная длина термина после trim.</summary>
+    /// <summary>Максимальная длина термина элемента флеш-карточка после trim.</summary>
     public const int TermMaxLength = 500;
 
-    /// <summary>Максимальная длина определения после trim.</summary>
+    /// <summary>Максимальная длина определения элемента флеш-карточка после trim.</summary>
     public const int DefinitionMaxLength = 2000;
+
+    /// <summary>Максимальная длина вопроса элемента ввода ответа после trim.</summary>
+    public const int QuestionMaxLength = 999;
+
+    /// <summary>Максимальная длина эталона элемента ввода текстового ответа после trim.</summary>
+    public const int AcceptedAnswerMaxLength = 49;
+
+    /// <summary>Минимальное число эталонов в элементе ввода текстового ответа.</summary>
+    public const int MinAcceptedAnswers = 1;
+
+    /// <summary>Максимальное число эталонов в элементе ввода текстового ответа.</summary>
+    public const int MaxAcceptedAnswers = 9;
+
+    /// <summary>Максимальное число цифр целой части эталонного числа и значения допуска.</summary>
+    public const int ValueIntegerDigitsMax = 9;
+
+    /// <summary>Максимальное число знаков дробной части эталонного числа и значения допуска.</summary>
+    public const int ValueFractionDigitsMax = 4;
+
+    /// <summary>Максимальное значение процентного допуска.</summary>
+    public const int TolerancePercentMax = 100;
 }
 
 /// <summary>

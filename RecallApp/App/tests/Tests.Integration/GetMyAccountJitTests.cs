@@ -16,7 +16,8 @@ public sealed class DatabaseFixture
     }
 }
 
-public sealed class GetMyAccountJitTests : IClassFixture<AppFactory>, IClassFixture<DatabaseFixture>
+[Collection("App")]
+public sealed class GetMyAccountJitTests : IClassFixture<DatabaseFixture>
 {
     private readonly AppFactory _factory;
 

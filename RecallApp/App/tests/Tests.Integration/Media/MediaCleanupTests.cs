@@ -22,7 +22,8 @@ namespace Tests.Integration.Media;
 /// надгробия удалённых записей. Проверяется на реальном хранилище: важно, что объекты действительно исчезают.
 /// </summary>
 [Trait("Category", "S3")]
-public sealed class MediaCleanupTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaCleanupTests
 {
     private const string UploadsUrl = "/api/media/uploads";
 

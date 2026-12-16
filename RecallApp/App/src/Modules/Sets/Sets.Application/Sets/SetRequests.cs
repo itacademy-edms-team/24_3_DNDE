@@ -14,7 +14,16 @@ public sealed record CreateSetRequest(string? Title, string? Description);
 /// <param name="Title">Новое название; обязательно.</param>
 /// <param name="Description">Новое описание; <see langword="null"/> и пробельная строка
 /// означают отсутствие описания.</param>
-public sealed record UpdateSetRequest(string? Title, string? Description);
+/// <param name="UpdatedAt">Момент последнего изменения в UTC, прочитанный клиентом;
+/// <see langword="null"/> - проверка версии не нужна.</param>
+public sealed record UpdateSetRequest(string? Title, string? Description, DateTimeOffset? UpdatedAt);
+
+/// <summary>
+/// Представляет тело запроса на удаление набора.
+/// </summary>
+/// <param name="UpdatedAt">Момент последнего изменения в UTC, прочитанный клиентом;
+/// <see langword="null"/> - проверка версии не нужна.</param>
+public sealed record DeleteSetRequest(DateTimeOffset? UpdatedAt);
 
 /// <summary>
 /// Предоставляет маршруты наборов.

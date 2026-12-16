@@ -15,7 +15,8 @@ namespace Tests.Integration.Media;
 /// и запрет удаления используемого файла (онтология Media §6.4).
 /// </summary>
 [Trait("Category", "S3")]
-public sealed class MediaReadDeleteTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaReadDeleteTests
 {
     private const string UploadsUrl = "/api/media/uploads";
 

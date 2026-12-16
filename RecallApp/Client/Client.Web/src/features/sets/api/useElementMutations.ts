@@ -1,36 +1,73 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 
-import type { CreateElementInput, UpdateElementInput } from "@/features/sets/model/types";
-import { createElement, deleteElement, moveElement, updateElement } from "./elements";
+import type {
+  CreateElementInput,
+  UpdateElementInput,
+} from "@/features/sets/model/types";
+import {
+  createElement,
+  deleteElement,
+  moveElement,
+  updateElement,
+} from "./elements";
 import { elementsKeys } from "./elementsKeys";
+import { setsKeys } from "./setsKeys";
 
 /**
- * Мутации элементов. onSuccess инвалидирует кэш списка, чтобы повторное открытие редактора
- * видело свежий список. Локальное состояние EditorBoard это не трогает: он инициализируется
- * один раз (useState-инициализатор) и не перечитывает кэш после маунта.
+ * Инвалидация после мутации элемента: все списки элементов набора (редактор и предпросмотр)
+ * и карточку набора - из неё предпросмотр берёт elementCount для счётчика.
+ */
+function invalidateElements(queryClient: QueryClient, setId: string) {
+  queryClient.invalidateQueries({ queryKey: elementsKeys.all() });
+  queryClient.invalidateQueries({ queryKey: setsKeys.detail(setId) });
+}
+
+/**
+ * Мутации элементов. onSuccess инвалидирует кэши, чтобы повторное открытие редактора
+ * и предпросмотра видело свежие данные. Локальное состояние EditorBoard это не трогает:
+ * оно инициализируется один раз (useState-инициализатор) и не перечитывает кэш после маунта.
  */
 export function useCreateElement(setId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateElementInput) => createElement(setId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: elementsKeys.list(setId) }),
+    onSuccess: () => invalidateElements(queryClient, setId),
   });
 }
 
-export function useUpdateElement(setId: string) {
+export function useUpdateElement(
+  setId: string,
+  options?: { meta?: Record<string, unknown> },
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ elementId, input }: { elementId: string; input: UpdateElementInput }) =>
-      updateElement(setId, elementId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: elementsKeys.list(setId) }),
+    mutationFn: ({
+      elementId,
+      input,
+    }: {
+      elementId: string;
+      input: UpdateElementInput;
+    }) => updateElement(setId, elementId, input),
+    onSuccess: () => invalidateElements(queryClient, setId),
+    meta: options?.meta,
   });
 }
 
-export function useDeleteElement(setId: string) {
+/**
+ * Удаление: версия элемента уходит в теле, сервер сверяет её (409 Element.StaleVersion).
+ * `meta` - флаги мутации для глобального слоя ошибок (например, заглушить тост конфликта).
+ */
+export function useDeleteElement(
+  setId: string,
+  options?: { meta?: Record<string, unknown> },
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (elementId: string) => deleteElement(setId, elementId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: elementsKeys.list(setId) }),
+    mutationFn: (input: { elementId: string; updatedAt?: string }) =>
+      deleteElement(setId, input),
+    onSuccess: () => invalidateElements(queryClient, setId),
+    meta: options?.meta,
   });
 }
 
@@ -40,7 +77,7 @@ export function useDeleteElement(setId: string) {
  */
 export function useMoveElement(setId: string) {
   const queryClient = useQueryClient();
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: elementsKeys.list(setId) });
+  const invalidate = () => invalidateElements(queryClient, setId);
 
   return useMutation({
     mutationFn: ({

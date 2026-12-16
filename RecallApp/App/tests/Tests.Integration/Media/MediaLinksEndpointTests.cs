@@ -11,7 +11,8 @@ namespace Tests.Integration.Media;
 /// страницы одним запросом, не перезагружая контент, который их использует.
 /// </summary>
 [Trait("Category", "S3")]
-public sealed class MediaLinksEndpointTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaLinksEndpointTests
 {
     private const string UploadsUrl = "/api/media/uploads";
     private const string LinksUrl = "/api/media/links";

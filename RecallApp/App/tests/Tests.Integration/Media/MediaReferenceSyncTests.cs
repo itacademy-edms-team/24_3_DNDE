@@ -14,7 +14,8 @@ namespace Tests.Integration.Media;
 /// Синхронизация ссылок потребителя: декларативная замена слотов области (онтология Media §6.4).
 /// Ссылки пишутся в БД; хранилище не задействовано, поэтому тесты быстрые.
 /// </summary>
-public sealed class MediaReferenceSyncTests : IClassFixture<AppFactory>
+[Collection("App")]
+public sealed class MediaReferenceSyncTests
 {
     private readonly AppFactory _factory;
 

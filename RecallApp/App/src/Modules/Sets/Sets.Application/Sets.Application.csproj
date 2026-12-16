@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Sets.Domain\Sets.Domain.csproj" />
+    <ProjectReference Include="..\Sets.Contracts\Sets.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Common\Common.Application\Common.Application.csproj" />
     <ProjectReference Include="..\..\Media\Media.Contracts\Media.Contracts.csproj" />
   </ItemGroup>

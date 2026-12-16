@@ -7,49 +7,59 @@ namespace Sets.Domain.Sets;
 /// </summary>
 /// <remarks>
 /// Отсутствие описания выражается пустым значением <see cref="Empty"/>:
-/// <see langword="null"/> в домен не попадает,
-/// а пробельная строка после нормализации становится <see cref="Empty"/>.
+/// пробельная строка после нормализации становится <see cref="Empty"/>.
 /// </remarks>
 public readonly record struct SetDescription
 {
-    private SetDescription(string value) => Value = value;
-    
+    /// <summary>
+    /// Значение описания.
+    /// </summary>
+    public string Value { get; }
+
+    /// <summary>
+    /// Инициализирует описание с уже проверенным значением.
+    /// </summary>
+    /// <param name="value">Значение описания; недопустимые значения - исключения.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> равен <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="value"/> длиннее <see cref="SetConstraints.DescriptionMaxLength"/>.
+    /// </exception>
+    private SetDescription(string? value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (value.Length > SetConstraints.DescriptionMaxLength)
+            throw new InvalidOperationException(
+                $"{SetsDomainErrors.Set.DescriptionTooLong(value.Length).Code}: Description is too long.");
+
+        Value = value;
+    }
+
     /// <summary>
     /// Возвращает пустое описание.
     /// </summary>
     public static SetDescription Empty => new(string.Empty);
 
     /// <summary>
-    /// Возвращает строковое значение описания.
-    /// </summary>
-    public string Value { get; }
-    
-    /// <summary>
     /// Создаёт описание из сырой строки, нормализуя её.
     /// </summary>
-    /// <param name="raw">Строковое представление описания; <see langword="null"/>
-    /// и пробельная строка означают, что описания нет.</param>
-    /// <returns>
-    /// Нормализованное описание либо ошибка <see cref="SetErrors.DescriptionTooLong"/>.
-    /// </returns>
-    public static ErrorOr<SetDescription> Create(string? raw)
+    /// <remarks>
+    /// Возможные ошибки: <see cref="SetsDomainErrors.Set.DescriptionTooLong"/>.
+    /// </remarks>
+    /// <param name="raw">Сырое значение; <see cref="string.Empty"/> - описания нет.</param>
+    /// <returns>Нормализованное описание или доменные ошибки.</returns>
+    public static ErrorOr<SetDescription> Create(string raw)
     {
         var trimmed = raw?.Trim();
-        
+
         if (string.IsNullOrEmpty(trimmed))
             return Empty;
-        
+
         if (trimmed.Length > SetConstraints.DescriptionMaxLength)
-            return SetErrors.DescriptionTooLong(trimmed.Length);
+            return SetsDomainErrors.Set.DescriptionTooLong(trimmed.Length);
 
         return new SetDescription(trimmed);
     }
-
-    /// <summary>
-    /// Восстанавливает описание из сохранённого значения.
-    /// </summary>
-    /// <param name="value">Значение из хранилища; считается уже прошедшим проверку при записи.</param>
-    public static SetDescription FromStorage(string value) => new(value);
 
     /// <summary>
     /// Возвращает описание в виде строки.

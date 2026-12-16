@@ -2,6 +2,7 @@ using Accounts.Infrastructure;
 using Api;
 using Common.Application.Provisioning;
 using Common.Infrastructure.Data;
+using Common.Infrastructure.Time;
 using HttpLogging;
 using HttpLogging.Abstractions;
 using HttpLogging.RequestFilters;
@@ -33,7 +34,8 @@ try
         options.CustomizeProblemDetails = ctx =>
             ctx.ProblemDetails.Extensions["source"] = ProblemSource.App
     );
-    builder.Services.AddSingleton(TimeProvider.System);
+    // Микросекундный TimeProvider для согласованной работы временных меток между хранилищем и сущностями.
+    builder.Services.AddSingleton<TimeProvider>(new MicrosecondTimeProvider(TimeProvider.System));
 
     // Чтобы изменить общий максимальный пул соединений к БД, который распределяют все модули, явно задайте Max Pool Size к ConnectionStrings__Database.
     // Сейчас используется дефолт в 100, заданный NpgsqlConnectionStringBuilder, т.к. в строке подключения явно Max Pool Size не задан.
